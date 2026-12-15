@@ -1,0 +1,95 @@
+export default function CartDrawer({
+  isOpen,
+  onClose,
+  items,
+  onUpdateQty,
+  onRemoveItem,
+  onProceedToCheckout,
+}) {
+  if (!isOpen) return null;
+
+  const subtotal = items.reduce((sum, item) => sum + item.price * item.qty, 0);
+
+  return (
+    <div className="fixed inset-0 z-30 flex justify-end bg-slate-950/50">
+      <aside className="flex h-full w-full max-w-md flex-col bg-white shadow-xl">
+        <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+          <h2 className="text-lg font-bold text-slate-900">Your Cart</h2>
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-md px-2 py-1 text-sm font-medium text-slate-500 hover:bg-slate-100"
+          >
+            Close
+          </button>
+        </div>
+
+        <div className="flex-1 overflow-y-auto px-5 py-4">
+          {items.length === 0 ? (
+            <p className="py-12 text-center text-sm text-slate-500">
+              Your cart is empty. Add Uttarakhand items to start checkout.
+            </p>
+          ) : (
+            <ul className="divide-y divide-slate-200">
+              {items.map((item) => (
+                <li key={item.id} className="flex gap-4 py-4">
+                  <img
+                    src={item.image}
+                    alt={item.name}
+                    className="h-16 w-16 shrink-0 rounded-lg bg-slate-100 object-cover"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <h3 className="truncate text-sm font-semibold text-slate-900">{item.name}</h3>
+                    <p className="mt-0.5 text-xs font-medium text-slate-600">
+                      ₹{(item.price * item.qty).toLocaleString("en-IN")}
+                    </p>
+                    <div className="mt-2 flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => onUpdateQty(item.id, item.qty - 1)}
+                        className="h-7 w-7 rounded border border-slate-300 text-sm font-semibold hover:bg-slate-100"
+                      >
+                        -
+                      </button>
+                      <span className="w-6 text-center text-sm">{item.qty}</span>
+                      <button
+                        type="button"
+                        onClick={() => onUpdateQty(item.id, item.qty + 1)}
+                        className="h-7 w-7 rounded border border-slate-300 text-sm font-semibold hover:bg-slate-100"
+                      >
+                        +
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onRemoveItem(item.id)}
+                        className="ml-auto text-xs font-medium text-rose-600 hover:underline"
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        {items.length > 0 && (
+          <div className="border-t border-slate-200 bg-slate-50 px-5 py-4">
+            <div className="flex items-center justify-between text-base font-bold text-slate-900">
+              <span>Subtotal</span>
+              <span>₹{subtotal.toLocaleString("en-IN")}</span>
+            </div>
+            <button
+              type="button"
+              onClick={onProceedToCheckout}
+              className="mt-4 w-full rounded-xl bg-emerald-600 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-700"
+            >
+              Proceed to Checkout
+            </button>
+          </div>
+        )}
+      </aside>
+    </div>
+  );
+}
