@@ -1,4 +1,11 @@
-export default function ProductCard({ product, onAddToCart, onInspectZoom, index = 0 }) {
+export default function ProductCard({
+  product,
+  quantityInCart = 0,
+  onAddToCart,
+  onUpdateQty,
+  onInspectZoom,
+  index = 0,
+}) {
   const staggerDelay = Math.min(index * 75, 450);
 
   return (
@@ -25,6 +32,12 @@ export default function ProductCard({ product, onAddToCart, onInspectZoom, index
           </span>
         )}
 
+        {quantityInCart > 0 && (
+          <span className="absolute top-3 right-3 rounded-full bg-emerald-700 px-3 py-1 text-[11px] font-bold text-white shadow-sm">
+            In Cart: {quantityInCart}
+          </span>
+        )}
+
         <button
           type="button"
           onClick={() => onInspectZoom(product)}
@@ -47,24 +60,48 @@ export default function ProductCard({ product, onAddToCart, onInspectZoom, index
           </p>
         </div>
 
-        <div className="mt-5 flex items-center justify-between border-t border-stone-100 pt-3.5">
+        <div className="mt-5 flex items-center justify-between gap-2 border-t border-stone-100 pt-3.5">
           <div>
             <span className="block text-[10px] font-semibold tracking-wider text-stone-400 uppercase">
               Price
             </span>
-            <span className="text-lg font-bold text-stone-900">
+            <span className="text-lg font-bold text-slate-900">
               ₹{product.price.toLocaleString("en-IN")}
             </span>
           </div>
 
-          <button
-            type="button"
-            onClick={() => onAddToCart(product)}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-800 px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition-all duration-200 hover:bg-emerald-900 active:scale-95"
-          >
-            <span>Add to Cart</span>
-            <span className="transition-transform duration-200 group-hover:translate-x-0.5">+</span>
-          </button>
+          {quantityInCart > 0 ? (
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                aria-label={`Decrease quantity of ${product.name}`}
+                onClick={() => onUpdateQty(product.id, quantityInCart - 1)}
+                className="flex h-9 w-9 items-center justify-center rounded-xl border border-stone-300 bg-stone-50 text-sm font-bold text-stone-900 transition hover:bg-stone-200 active:scale-95"
+              >
+                -
+              </button>
+              <span className="min-w-7 text-center text-sm font-bold text-stone-900">
+                {quantityInCart}
+              </span>
+              <button
+                type="button"
+                aria-label={`Increase quantity of ${product.name}`}
+                onClick={() => onUpdateQty(product.id, quantityInCart + 1)}
+                className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-800 text-sm font-bold text-white shadow-xs transition hover:bg-emerald-900 active:scale-95"
+              >
+                +
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => onAddToCart(product)}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-800 px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition-all duration-200 hover:bg-emerald-900 active:scale-95"
+            >
+              <span>Add to Cart</span>
+              <span className="transition-transform duration-200 group-hover:translate-x-0.5">+</span>
+            </button>
+          )}
         </div>
       </div>
     </article>

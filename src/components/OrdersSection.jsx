@@ -5,8 +5,7 @@ export default function OrdersSection({ orders, latestOrderBanner }) {
         <div>
           <h2 className="text-xl font-bold text-slate-900">Your Orders</h2>
           <p className="text-xs text-slate-500">
-            Free delivery on ₹499+ (10% below ₹499) · +₹20 fee for Cash on Delivery · Expected
-            delivery within 7 days.
+            Free delivery on ₹499+ (10% below ₹499) · Expected delivery within 7 days.
           </p>
         </div>
         <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">
@@ -44,16 +43,8 @@ export default function OrdersSection({ orders, latestOrderBanner }) {
                 : subtotal > 0 && subtotal < 499
                   ? Math.round(subtotal * 0.1)
                   : 0;
-            const codFee =
-              typeof order.codCharge === "number"
-                ? order.codCharge
-                : order.payment?.method === "cod"
-                  ? 20
-                  : 0;
             const total =
-              typeof order.total === "number"
-                ? order.total
-                : subtotal + deliveryCharge + codFee;
+              typeof order.total === "number" ? order.total : subtotal + deliveryCharge;
 
             const expectedDelivery =
               order.expectedDeliveryDate ||
@@ -107,12 +98,6 @@ export default function OrdersSection({ orders, latestOrderBanner }) {
                         : `₹${deliveryCharge.toLocaleString("en-IN")}`}
                     </span>
                   </div>
-                  {codFee > 0 && (
-                    <div className="flex justify-between">
-                      <span>Cash on Delivery Fee</span>
-                      <span>₹{codFee.toLocaleString("en-IN")}</span>
-                    </div>
-                  )}
                   {order.payment?.label && (
                     <div className="flex justify-between">
                       <span>Payment</span>

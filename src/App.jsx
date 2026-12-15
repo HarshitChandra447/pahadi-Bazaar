@@ -7,9 +7,7 @@ import CartDrawer from "./components/CartDrawer";
 import LoginModal from "./components/LoginModal";
 import CheckoutModal from "./components/CheckoutModal";
 import OrdersSection from "./components/OrdersSection";
-import AdminPanel from "./components/AdminPanel";
-
-const COD_FEE = 20;
+import AdminSection from "./components/AdminSection";
 
 function readStorage(key, fallback) {
   try {
@@ -23,6 +21,7 @@ function readStorage(key, fallback) {
 export default function App() {
   const [category, setCategory] = useState("All");
   const [user, setUser] = useState(() => readStorage("pahadi_user_v4", null));
+  const [isAdminLoggedIn, setIsAdminLoggedIn] = useState(false);
   const [addresses, setAddresses] = useState(() => readStorage("pahadi_addresses_v4", []));
   const [selectedAddressId, setSelectedAddressId] = useState(() =>
     readStorage("pahadi_selected_address_v4", null)
@@ -37,7 +36,6 @@ export default function App() {
   const [loginReason, setLoginReason] = useState("");
   const [pendingCheckout, setPendingCheckout] = useState(false);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
-  const [isAdminOpen, setIsAdminOpen] = useState(false);
 
   useEffect(() => {
     localStorage.setItem("pahadi_user_v4", JSON.stringify(user));
@@ -63,6 +61,14 @@ export default function App() {
     if (category === "All") return PAHADI_PRODUCTS;
     return PAHADI_PRODUCTS.filter((p) => p.category === category);
   }, [category]);
+
+  const cartQtyById = useMemo(() => {
+    const map = {};
+    for (const item of cart) {
+      map[item.id] = item.qty;
+    }
+    return map;
+  }, [cart]);
 
   const handleAddToCart = (product) => {
     setCart((prev) => {
@@ -98,6 +104,7 @@ export default function App() {
   };
 
   const handleAuthSuccess = (loggedInUser) => {
+    setIsAdminLoggedIn(false);
     setUser(loggedInUser);
     if (loggedInUser?.address?.line1) {
       const signupAddr = {
@@ -119,6 +126,19 @@ export default function App() {
     }
   };
 
+  const handleAdminLogin = () => {
+    setUser(null);
+    setPendingCheckout(false);
+    setIsCartOpen(false);
+    setIsLoginOpen(false);
+    setIsCheckoutOpen(false);
+    setIsAdminLoggedIn(true);
+  };
+
+  const handleAdminLogout = () => {
+    setIsAdminLoggedIn(false);
+  };
+
   const handleAddAddress = (newAddr) => {
     setAddresses((prev) => [...prev, newAddr]);
     setSelectedAddressId(newAddr.id);
@@ -126,9 +146,9 @@ export default function App() {
 
   const subtotal = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
   const deliveryCharge = subtotal > 0 && subtotal < 499 ? Math.round(subtotal * 0.1) : 0;
-  const baseTotalBeforeCod = subtotal + deliveryCharge;
+  const totalWithDelivery = subtotal + deliveryCharge;
 
-  const handleConfirmOrder = ({ address: orderAddress, payment, codCharge, total }) => {
+  const handleConfirmOrder = ({ address: orderAddress, payment, total }) => {
     const now = new Date();
     const expectedDeliveryDate = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000).toLocaleDateString(
       "en-IN",
@@ -144,10 +164,7 @@ export default function App() {
       createdAtIso: now.toISOString(),
       createdAt: now.toLocaleString("en-IN"),
       expectedDeliveryDate,
-      status:
-        payment?.method === "upi"
-          ? "Confirmed (Demo UPI Paid)"
-          : "Confirmed (Cash on Delivery)",
+      status: payment?.method === "upi" ? "Confirmed (UPI)" : "Confirmed (Cash on Delivery)",
       customerName: user?.name || orderAddress?.fullName || "Customer",
       customerEmail: user?.email || "",
       items: cart,
@@ -155,7 +172,6 @@ export default function App() {
       payment,
       subtotal,
       deliveryCharge,
-      codCharge,
       total,
     };
 
@@ -171,6 +187,7 @@ export default function App() {
     <div id="top" className="himalayan-page-bg text-slate-900">
       <Navbar
         user={user}
+        isAdminLoggedIn={isAdminLoggedIn}
         cartCount={totalCartItems}
         ordersCount={orders.length}
         onOpenLogin={() => {
@@ -183,7 +200,6 @@ export default function App() {
           setPendingCheckout(false);
         }}
         onOpenCart={() => setIsCartOpen(true)}
-        onOpenAdmin={() => setIsAdminOpen(true)}
       />
 
       <main className="mx-auto max-w-6xl px-4 py-8">
@@ -224,52 +240,65 @@ export default function App() {
           </div>
         </section>
 
-        <section id="pahadi-products" className="mt-10">
-          <div className="flex flex-col justify-between gap-4 rounded-2xl border border-stone-200/90 bg-white/90 p-5 shadow-xs backdrop-blur-md sm:flex-row sm:items-center sm:p-6">
-            <div>
-              <p className="text-xs font-bold tracking-widest text-emerald-800 uppercase">
-                Curated Mountain Collection
-              </p>
-              <h2 className="mt-1 text-2xl font-bold text-stone-900 sm:text-3xl">
-                Uttarakhand Products &amp; Artisan Goods
-              </h2>
-            </div>
+        {!isAdminLoggedIn && (
+          <>
+            <section id="pahadi-products" className="mt-10">
+              <div className="flex flex-col justify-between gap-4 rounded-2xl border border-stone-200/90 bg-white/90 p-5 shadow-xs backdrop-blur-md sm:flex-row sm:items-center sm:p-6">
+                <div>
+                  <p className="text-xs font-bold tracking-widest text-emerald-800 uppercase">
+                    Curated Mountain Collection
+                  </p>
+                  <h2 className="mt-1 text-2xl font-bold text-stone-900 sm:text-3xl">
+                    Uttarakhand Products &amp; Artisan Goods
+                  </h2>
+                </div>
 
-            <div className="flex flex-wrap gap-2">
-              {CATEGORIES.map((cat) => (
-                <button
-                  key={cat}
-                  type="button"
-                  onClick={() => setCategory(cat)}
-                  className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-all duration-200 ${
-                    category === cat
-                      ? "bg-emerald-800 text-white shadow-sm"
-                      : "bg-stone-100 text-stone-700 hover:bg-emerald-50 hover:text-emerald-900"
-                  }`}
-                >
-                  {cat}
-                </button>
-              ))}
-            </div>
-          </div>
+                <div className="flex flex-wrap gap-2">
+                  {CATEGORIES.map((cat) => (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => setCategory(cat)}
+                      className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-all duration-200 ${
+                        category === cat
+                          ? "bg-emerald-800 text-white shadow-sm"
+                          : "bg-stone-100 text-stone-700 hover:bg-emerald-50 hover:text-emerald-900"
+                      }`}
+                    >
+                      {cat}
+                    </button>
+                  ))}
+                </div>
+              </div>
 
-          <div
-            key={category}
-            className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3"
-          >
-            {filteredProducts.map((product, idx) => (
-              <ProductCard
-                key={product.id}
-                product={product}
-                index={idx}
-                onAddToCart={handleAddToCart}
-                onInspectZoom={setZoomProduct}
-              />
-            ))}
-          </div>
-        </section>
+              <div
+                key={category}
+                className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3"
+              >
+                {filteredProducts.map((product, idx) => (
+                  <ProductCard
+                    key={product.id}
+                    product={product}
+                    quantityInCart={cartQtyById[product.id] || 0}
+                    index={idx}
+                    onAddToCart={handleAddToCart}
+                    onUpdateQty={handleUpdateQty}
+                    onInspectZoom={setZoomProduct}
+                  />
+                ))}
+              </div>
+            </section>
 
-        <OrdersSection orders={orders} latestOrderBanner={latestOrderBanner} />
+            <OrdersSection orders={orders} latestOrderBanner={latestOrderBanner} />
+          </>
+        )}
+
+        <AdminSection
+          orders={orders}
+          isAdminLoggedIn={isAdminLoggedIn}
+          onAdminLogin={handleAdminLogin}
+          onAdminLogout={handleAdminLogout}
+        />
       </main>
 
       <ProductZoomModal
@@ -284,7 +313,7 @@ export default function App() {
         items={cart}
         subtotal={subtotal}
         deliveryCharge={deliveryCharge}
-        grandTotal={baseTotalBeforeCod}
+        grandTotal={totalWithDelivery}
         onUpdateQty={handleUpdateQty}
         onRemoveItem={handleRemoveItem}
         onProceedToCheckout={handleProceedToCheckout}
@@ -314,18 +343,11 @@ export default function App() {
         items={cart}
         subtotal={subtotal}
         deliveryCharge={deliveryCharge}
-        codCharge={COD_FEE}
         onOpenLogin={() => {
           setIsCheckoutOpen(false);
           setIsLoginOpen(true);
         }}
         onConfirmOrder={handleConfirmOrder}
-      />
-
-      <AdminPanel
-        isOpen={isAdminOpen}
-        onClose={() => setIsAdminOpen(false)}
-        orders={orders}
       />
     </div>
   );

@@ -21,7 +21,6 @@ export default function CheckoutModal({
   items,
   subtotal,
   deliveryCharge,
-  codCharge = 20,
   onOpenLogin,
   onConfirmOrder,
 }) {
@@ -54,8 +53,7 @@ export default function CheckoutModal({
   const activeAddress =
     addresses.find((a) => a.id === selectedAddressId) || addresses[0] || null;
   const hasAddress = Boolean(activeAddress?.line1?.trim() && activeAddress?.city?.trim());
-  const appliedCodFee = paymentMethod === "cod" ? codCharge : 0;
-  const grandTotal = subtotal + deliveryCharge + appliedCodFee;
+  const grandTotal = subtotal + deliveryCharge;
 
   const handleSaveNewAddress = () => {
     setError("");
@@ -125,7 +123,7 @@ export default function CheckoutModal({
     }
 
     if (paymentMethod === "upi" && !upiId.trim()) {
-      setError("Please enter any UPI ID (for example: demo@upi) to proceed.");
+      setError("Please enter a UPI ID to proceed.");
       return;
     }
 
@@ -133,11 +131,9 @@ export default function CheckoutModal({
       address: activeAddress,
       payment: {
         method: paymentMethod,
-        label: paymentMethod === "upi" ? "Demo UPI" : "Cash on Delivery",
+        label: paymentMethod === "upi" ? "UPI" : "Cash on Delivery",
         upiId: paymentMethod === "upi" ? upiId.trim() : null,
-        codFee: appliedCodFee,
       },
-      codCharge: appliedCodFee,
       total: grandTotal,
     });
   };
@@ -363,7 +359,7 @@ export default function CheckoutModal({
 
           <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 space-y-3">
             <span className="block text-xs font-semibold uppercase text-slate-500">
-              Demo Payment Method
+              Payment Method
             </span>
 
             <label className="flex items-center gap-2.5 cursor-pointer">
@@ -377,9 +373,7 @@ export default function CheckoutModal({
                   setError("");
                 }}
               />
-              <span className="font-medium text-slate-900">
-                UPI (Demo / Fake UPI ID · ₹0 extra fee)
-              </span>
+              <span className="font-medium text-slate-900">UPI</span>
             </label>
 
             {paymentMethod === "upi" && (
@@ -389,12 +383,9 @@ export default function CheckoutModal({
                   type="text"
                   value={upiId}
                   onChange={(e) => setUpiId(e.target.value)}
-                  placeholder="e.g. demo@upi or testuser@okaxis"
+                  placeholder="Enter UPI ID (e.g. name@upi)"
                   className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none"
                 />
-                <p className="mt-1 text-[11px] text-slate-500">
-                  Demo mode: any UPI ID you type is accepted to simulate payment.
-                </p>
               </div>
             )}
 
@@ -409,9 +400,7 @@ export default function CheckoutModal({
                   setError("");
                 }}
               />
-              <span className="font-medium text-slate-900">
-                Cash on Delivery (COD · +₹{codCharge} fee)
-              </span>
+              <span className="font-medium text-slate-900">Cash on Delivery</span>
             </label>
           </div>
 
@@ -426,12 +415,6 @@ export default function CheckoutModal({
                 {deliveryCharge === 0 ? "FREE" : `₹${deliveryCharge.toLocaleString("en-IN")}`}
               </span>
             </div>
-            {appliedCodFee > 0 && (
-              <div className="flex items-center justify-between text-slate-600">
-                <span>Cash on Delivery Handling Fee</span>
-                <span>₹{appliedCodFee.toLocaleString("en-IN")}</span>
-              </div>
-            )}
             <div className="flex items-center justify-between border-t border-slate-200 pt-2 text-base font-bold text-slate-900">
               <span>Order Total</span>
               <span>₹{grandTotal.toLocaleString("en-IN")}</span>
@@ -460,9 +443,7 @@ export default function CheckoutModal({
               disabled={!user || !hasAddress || items.length === 0}
               className="rounded-lg bg-emerald-600 px-5 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-40"
             >
-              {paymentMethod === "upi"
-                ? "Pay with Demo UPI & Place Order"
-                : `Place COD Order (+₹${codCharge})`}
+              {paymentMethod === "upi" ? "Pay with UPI & Place Order" : "Place Cash on Delivery Order"}
             </button>
           </div>
         </form>
