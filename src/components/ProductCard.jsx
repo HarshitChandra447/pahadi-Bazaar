@@ -1,45 +1,69 @@
-export default function ProductCard({ product, onAddToCart, onInspectZoom }) {
+export default function ProductCard({ product, onAddToCart, onInspectZoom, index = 0 }) {
+  const staggerDelay = Math.min(index * 75, 450);
+
   return (
-    <article className="flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs transition hover:shadow-md">
-      <div className="group relative aspect-4/3 w-full overflow-hidden bg-slate-100">
+    <article
+      style={{ animationDelay: `${staggerDelay}ms` }}
+      className="card-rise-in group relative flex flex-col overflow-hidden rounded-2xl border border-stone-200/90 bg-white/95 shadow-sm transition-all duration-300 hover:-translate-y-1.5 hover:border-emerald-700/35 hover:shadow-xl hover:shadow-stone-900/10"
+    >
+      <div className="relative aspect-4/3 w-full overflow-hidden bg-stone-100">
         <img
           src={product.image}
           alt={product.name}
           loading="lazy"
           onClick={() => onInspectZoom(product)}
-          className="h-full w-full cursor-zoom-in object-cover transition duration-300 group-hover:scale-105"
+          className="h-full w-full cursor-zoom-in object-cover transition-transform duration-500 ease-out group-hover:scale-110"
         />
+        <div
+          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-stone-950/55 via-transparent to-transparent opacity-70 transition-opacity duration-300 group-hover:opacity-90"
+          aria-hidden="true"
+        />
+
         {product.badge && (
-          <span className="absolute top-3 left-3 rounded-md bg-slate-900/85 px-2.5 py-1 text-xs font-medium text-white">
+          <span className="absolute top-3 left-3 rounded-full border border-white/25 bg-stone-950/80 px-3 py-1 text-[11px] font-semibold tracking-wide text-amber-300 backdrop-blur-xs">
             {product.badge}
           </span>
         )}
+
         <button
           type="button"
           onClick={() => onInspectZoom(product)}
-          className="absolute right-3 bottom-3 rounded-md bg-white/90 px-2.5 py-1 text-xs font-medium text-slate-800 shadow-xs backdrop-blur hover:bg-white"
+          className="absolute right-3 bottom-3 rounded-full border border-white/60 bg-white/90 px-3 py-1 text-xs font-semibold text-stone-900 shadow-xs backdrop-blur-xs transition duration-200 hover:bg-amber-300 hover:text-stone-950"
         >
           Zoom View
         </button>
       </div>
 
-      <div className="flex flex-1 flex-col justify-between p-4">
+      <div className="flex flex-1 flex-col justify-between p-5">
         <div>
-          <p className="text-xs font-medium text-emerald-700">{product.region}</p>
-          <h2 className="mt-1 text-base font-semibold text-slate-900">{product.name}</h2>
-          <p className="mt-1 line-clamp-2 text-sm text-slate-600">{product.description}</p>
+          <p className="text-[11px] font-bold tracking-wider text-emerald-800 uppercase">
+            {product.region}
+          </p>
+          <h3 className="mt-1 font-display text-xl font-bold leading-snug text-stone-900 transition-colors group-hover:text-emerald-900">
+            {product.name}
+          </h3>
+          <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-stone-600 sm:text-sm">
+            {product.description}
+          </p>
         </div>
 
-        <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3">
-          <span className="text-lg font-bold text-slate-900">
-            ₹{product.price.toLocaleString("en-IN")}
-          </span>
+        <div className="mt-5 flex items-center justify-between border-t border-stone-100 pt-3.5">
+          <div>
+            <span className="block text-[10px] font-semibold tracking-wider text-stone-400 uppercase">
+              Price
+            </span>
+            <span className="text-lg font-bold text-stone-900">
+              ₹{product.price.toLocaleString("en-IN")}
+            </span>
+          </div>
+
           <button
             type="button"
             onClick={() => onAddToCart(product)}
-            className="rounded-lg bg-emerald-600 px-3.5 py-2 text-sm font-medium text-white transition hover:bg-emerald-700"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-800 px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition-all duration-200 hover:bg-emerald-900 active:scale-95"
           >
-            Add to Cart
+            <span>Add to Cart</span>
+            <span className="transition-transform duration-200 group-hover:translate-x-0.5">+</span>
           </button>
         </div>
       </div>

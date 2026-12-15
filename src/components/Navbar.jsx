@@ -44,9 +44,14 @@ export default function Navbar({
 
           {user ? (
             <div className="flex items-center gap-2">
-              <span className="rounded-lg bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800">
+              <button
+                type="button"
+                onClick={onOpenLogin}
+                title="View profile details"
+                className="rounded-lg bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-100"
+              >
                 Hi, {user.name.split(" ")[0]}
-              </span>
+              </button>
               <button
                 type="button"
                 onClick={onLogout}

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { CATEGORIES, PAHADI_PRODUCTS } from "./data/pahadiProducts";
 import Navbar from "./components/Navbar";
+import CultureCarousel from "./components/CultureCarousel";
 import ProductCard from "./components/ProductCard";
 import ProductZoomModal from "./components/ProductZoomModal";
 import CartDrawer from "./components/CartDrawer";
@@ -133,7 +134,7 @@ export default function App() {
   const hasAddress = Boolean(address?.line1?.trim() && address?.city?.trim());
 
   return (
-    <div id="top" className="min-h-screen bg-slate-50 text-slate-900">
+    <div id="top" className="himalayan-page-bg text-slate-900">
       <Navbar
         user={user}
         hasAddress={hasAddress}
@@ -153,45 +154,90 @@ export default function App() {
       />
 
       <main className="mx-auto max-w-6xl px-4 py-8">
-        <section className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8">
-          <p className="text-xs font-semibold uppercase tracking-wider text-emerald-700">
-            Uttarakhand Local Storefront · Prices in INR (₹) · Free Delivery on ₹499+
-          </p>
-          <h1 className="mt-2 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-            Pahadi Bazaar — Authentic Goods Across Uttarakhand
-          </h1>
-          <p className="mt-2 max-w-2xl text-sm text-slate-600">
-            Browse woolens, hill grains, spices, and crafts from Kumaon and Garhwal without signing
-            in. Orders ₹499 and above get free delivery (10% delivery fee applies below ₹499).
-          </p>
+        <section className="steppe-intro-banner p-6 text-white sm:p-10">
+          <div className="steppe-intro-photo" aria-hidden="true" />
+          <div className="steppe-intro-scrim" aria-hidden="true" />
 
-          <div className="mt-6 flex flex-wrap gap-2">
-            {CATEGORIES.map((cat) => (
-              <button
-                key={cat}
-                type="button"
-                onClick={() => setCategory(cat)}
-                className={`rounded-full px-4 py-1.5 text-xs font-semibold transition ${
-                  category === cat
-                    ? "bg-emerald-600 text-white"
-                    : "bg-slate-100 text-slate-700 hover:bg-slate-200"
-                }`}
+          <div className="relative z-10 max-w-3xl">
+            <div className="inline-flex flex-wrap items-center gap-2 rounded-full border border-emerald-200/30 bg-emerald-950/65 px-3.5 py-1 text-[11px] font-semibold tracking-wider text-emerald-200 uppercase backdrop-blur-xs">
+              <span>High Mountain Steppe · Kumaon &amp; Garhwal</span>
+              <span className="text-emerald-400/70">•</span>
+              <span>Prices in INR (₹)</span>
+              <span className="text-emerald-400/70">•</span>
+              <span>Free Delivery on ₹499+</span>
+            </div>
+
+            <h1 className="mt-4 text-3xl leading-[1.08] font-bold tracking-tight text-white sm:text-5xl">
+              Bringing Uttarakhand&apos;s Living Culture &amp; Crafts to Life
+            </h1>
+
+            <p className="mt-3 max-w-2xl text-sm leading-relaxed text-stone-200 sm:text-base">
+              Our goal with Pahadi Bazaar is to carry the spirit of high-altitude mountain steppe,
+              hill villages, and traditional craftsmanship from Uttarakhand into a modern storefront—so
+              every weave, spice, and craft connects directly to the culture behind it. Browse freely
+              without signing in; orders under ₹499 add a 10% delivery charge, while orders ₹499 and
+              above deliver free.
+            </p>
+
+            <div className="mt-6 flex flex-wrap items-center gap-3">
+              <a
+                href="#pahadi-products"
+                className="rounded-xl bg-amber-400 px-5 py-2.5 text-xs font-bold text-stone-950 shadow-sm transition hover:bg-amber-300 sm:text-sm"
               >
-                {cat}
-              </button>
-            ))}
+                Explore Products
+              </a>
+              <span className="text-xs text-stone-300">
+                Guest browsing enabled · Sign up only when ready to checkout
+              </span>
+            </div>
           </div>
         </section>
 
-        <section className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {filteredProducts.map((product) => (
-            <ProductCard
-              key={product.id}
-              product={product}
-              onAddToCart={handleAddToCart}
-              onInspectZoom={setZoomProduct}
-            />
-          ))}
+        <CultureCarousel />
+
+        <section id="pahadi-products" className="mt-10">
+          <div className="flex flex-col justify-between gap-4 rounded-2xl border border-stone-200/90 bg-white/90 p-5 shadow-xs backdrop-blur-md sm:flex-row sm:items-center sm:p-6">
+            <div>
+              <p className="text-xs font-bold tracking-widest text-emerald-800 uppercase">
+                Curated Storefront Collection
+              </p>
+              <h2 className="mt-1 text-2xl font-bold text-stone-900 sm:text-3xl">
+                Uttarakhand Products &amp; Artisan Goods
+              </h2>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              {CATEGORIES.map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setCategory(cat)}
+                  className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-all duration-200 ${
+                    category === cat
+                      ? "bg-emerald-800 text-white shadow-sm"
+                      : "bg-stone-100 text-stone-700 hover:bg-emerald-50 hover:text-emerald-900"
+                  }`}
+                >
+                  {cat}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div
+            key={category}
+            className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3"
+          >
+            {filteredProducts.map((product, idx) => (
+              <ProductCard
+                key={product.id}
+                product={product}
+                index={idx}
+                onAddToCart={handleAddToCart}
+                onInspectZoom={setZoomProduct}
+              />
+            ))}
+          </div>
         </section>
 
         <OrdersSection orders={orders} latestOrderBanner={latestOrderBanner} />

@@ -1,44 +1,148 @@
 import { useEffect, useState } from "react";
 
+const USERS_STORAGE_KEY = "pahadi_registered_users_v1";
+
+function readRegisteredUsers() {
+  try {
+    const raw = localStorage.getItem(USERS_STORAGE_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveRegisteredUsers(users) {
+  localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(users));
+}
+
 export default function LoginModal({ isOpen, reason, onClose, user, onLogin, onLogout }) {
   const [mode, setMode] = useState("login");
   const [name, setName] = useState("");
+  const [age, setAge] = useState("");
+  const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [error, setError] = useState("");
+  const [info, setInfo] = useState("");
 
   useEffect(() => {
     if (isOpen) {
-      setName(user?.name || "");
-      setEmail(user?.email || "");
+      setError("");
+      setInfo("");
       setPassword("");
+      setConfirmPassword("");
+      if (!user) {
+        setName("");
+        setAge("");
+        setPhone("");
+        setEmail("");
+      }
     }
   }, [isOpen, user]);
 
   if (!isOpen) return null;
 
+  const switchMode = (nextMode) => {
+    setMode(nextMode);
+    setError("");
+    setInfo("");
+    setPassword("");
+    setConfirmPassword("");
+  };
+
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!email.trim() || !password.trim()) return;
-    if (mode === "signup" && !name.trim()) return;
+    setError("");
+    setInfo("");
 
-    const derivedName =
-      mode === "signup"
-        ? name.trim()
-        : user?.name ||
-          email
-            .split("@")[0]
-            .replace(/[._-]+/g, " ")
-            .replace(/\b\w/g, (ch) => ch.toUpperCase());
+    const normalizedEmail = email.trim().toLowerCase();
+    const registeredUsers = readRegisteredUsers();
 
-    onLogin({ name: derivedName, email: email.trim() });
+    if (mode === "signup") {
+      if (!name.trim() || !age.trim() || !phone.trim() || !normalizedEmail || !password) {
+        setError("Please fill in your name, age, phone number, email, and password.");
+        return;
+      }
+
+      const parsedAge = Number(age);
+      if (!Number.isInteger(parsedAge) || parsedAge < 13 || parsedAge > 120) {
+        setError("Please enter a valid age between 13 and 120.");
+        return;
+      }
+
+      if (!/^\d{10}$/.test(phone.trim())) {
+        setError("Please enter a valid 10-digit mobile number.");
+        return;
+      }
+
+      if (password.length < 4) {
+        setError("Password must be at least 4 characters long.");
+        return;
+      }
+
+      if (password !== confirmPassword) {
+        setError("Passwords do not match. Please re-enter the same password.");
+        return;
+      }
+
+      const existing = registeredUsers.find(
+        (u) => u.email.toLowerCase() === normalizedEmail
+      );
+      if (existing) {
+        setError("An account with this email already exists. Please log in instead.");
+        return;
+      }
+
+      const newProfile = {
+        name: name.trim(),
+        age: parsedAge,
+        phone: phone.trim(),
+        email: normalizedEmail,
+        password,
+      };
+
+      saveRegisteredUsers([...registeredUsers, newProfile]);
+
+      const { password: _hidden, ...sessionUser } = newProfile;
+      onLogin(sessionUser);
+      return;
+    }
+
+    // Login mode: must match a previously registered account
+    if (!normalizedEmail || !password) {
+      setError("Please enter your registered email and password.");
+      return;
+    }
+
+    const matchedUser = registeredUsers.find(
+      (u) => u.email.toLowerCase() === normalizedEmail
+    );
+
+    if (!matchedUser) {
+      setError("No account found with this email. Please Sign Up first to create your profile.");
+      return;
+    }
+
+    if (matchedUser.password !== password) {
+      setError("Incorrect password. Please try again.");
+      return;
+    }
+
+    const { password: _hidden, ...sessionUser } = matchedUser;
+    onLogin(sessionUser);
   };
 
   return (
     <div className="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/60 p-4">
-      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
+      <div className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-bold text-slate-900">
-            {mode === "login" ? "Login to Pahadi Bazaar" : "Create Your Account"}
+            {user
+              ? "Your Profile"
+              : mode === "login"
+                ? "Login to Pahadi Bazaar"
+                : "Create Your Profile"}
           </h2>
           <button
             type="button"
@@ -49,93 +153,204 @@ export default function LoginModal({ isOpen, reason, onClose, user, onLogin, onL
           </button>
         </div>
 
-        {reason && (
-          <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-900">
-            {reason}
-          </div>
-        )}
-
-        <div className="mt-4 grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1">
-          <button
-            type="button"
-            onClick={() => setMode("login")}
-            className={`rounded-lg py-1.5 text-xs font-semibold transition ${
-              mode === "login" ? "bg-white text-slate-900 shadow-xs" : "text-slate-600"
-            }`}
-          >
-            Login
-          </button>
-          <button
-            type="button"
-            onClick={() => setMode("signup")}
-            className={`rounded-lg py-1.5 text-xs font-semibold transition ${
-              mode === "signup" ? "bg-white text-slate-900 shadow-xs" : "text-slate-600"
-            }`}
-          >
-            Sign Up
-          </button>
-        </div>
-
-        <form onSubmit={handleSubmit} className="mt-4 space-y-3.5">
-          {mode === "signup" && (
-            <div>
-              <label className="block text-xs font-medium text-slate-700">Full Name</label>
-              <input
-                type="text"
-                required
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Enter your full name"
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"
-              />
+        {user ? (
+          <div className="mt-4 space-y-4">
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm space-y-1.5">
+              <p>
+                <span className="text-xs font-semibold uppercase text-slate-500">Name:</span>{" "}
+                <span className="font-semibold text-slate-900">{user.name}</span>
+              </p>
+              {user.age && (
+                <p>
+                  <span className="text-xs font-semibold uppercase text-slate-500">Age:</span>{" "}
+                  <span className="text-slate-800">{user.age}</span>
+                </p>
+              )}
+              {user.phone && (
+                <p>
+                  <span className="text-xs font-semibold uppercase text-slate-500">Phone:</span>{" "}
+                  <span className="text-slate-800">{user.phone}</span>
+                </p>
+              )}
+              <p>
+                <span className="text-xs font-semibold uppercase text-slate-500">Email:</span>{" "}
+                <span className="text-slate-800">{user.email}</span>
+              </p>
             </div>
-          )}
 
-          <div>
-            <label className="block text-xs font-medium text-slate-700">Email Address</label>
-            <input
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@example.com"
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-medium text-slate-700">Password</label>
-            <input
-              type="password"
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Enter any password"
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"
-            />
-          </div>
-
-          <div className="flex items-center justify-end gap-2 pt-2">
-            {user && (
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={onClose}
+                className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              >
+                Close
+              </button>
               <button
                 type="button"
                 onClick={() => {
                   onLogout();
                   onClose();
                 }}
-                className="rounded-lg border border-rose-200 px-4 py-2 text-sm font-medium text-rose-600 hover:bg-rose-50"
+                className="rounded-lg bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-700"
               >
                 Logout
               </button>
-            )}
-            <button
-              type="submit"
-              className="w-full rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700"
-            >
-              {mode === "login" ? "Login" : "Sign Up & Continue"}
-            </button>
+            </div>
           </div>
-        </form>
+        ) : (
+          <>
+            {reason && (
+              <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-900">
+                {reason}
+              </div>
+            )}
+
+            <div className="mt-4 grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1">
+              <button
+                type="button"
+                onClick={() => switchMode("login")}
+                className={`rounded-lg py-1.5 text-xs font-semibold transition ${
+                  mode === "login" ? "bg-white text-slate-900 shadow-xs" : "text-slate-600"
+                }`}
+              >
+                Login
+              </button>
+              <button
+                type="button"
+                onClick={() => switchMode("signup")}
+                className={`rounded-lg py-1.5 text-xs font-semibold transition ${
+                  mode === "signup" ? "bg-white text-slate-900 shadow-xs" : "text-slate-600"
+                }`}
+              >
+                Sign Up
+              </button>
+            </div>
+
+            <form onSubmit={handleSubmit} className="mt-4 space-y-3.5">
+              {mode === "signup" && (
+                <>
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700">Full Name</label>
+                    <input
+                      type="text"
+                      required
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      placeholder="Enter your full name"
+                      className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-medium text-slate-700">Age</label>
+                      <input
+                        type="number"
+                        min="13"
+                        max="120"
+                        required
+                        value={age}
+                        onChange={(e) => setAge(e.target.value)}
+                        placeholder="e.g. 22"
+                        className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-medium text-slate-700">
+                        Phone Number
+                      </label>
+                      <input
+                        type="tel"
+                        required
+                        maxLength={10}
+                        value={phone}
+                        onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))}
+                        placeholder="10-digit number"
+                        className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"
+                      />
+                    </div>
+                  </div>
+                </>
+              )}
+
+              <div>
+                <label className="block text-xs font-medium text-slate-700">Email Address</label>
+                <input
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="you@example.com"
+                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-slate-700">
+                  {mode === "signup" ? "Set Password" : "Password"}
+                </label>
+                <input
+                  type="password"
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder={mode === "signup" ? "Create a password (min 4 chars)" : "Enter your password"}
+                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"
+                />
+              </div>
+
+              {mode === "signup" && (
+                <div>
+                  <label className="block text-xs font-medium text-slate-700">
+                    Re-enter Password
+                  </label>
+                  <input
+                    type="password"
+                    required
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    placeholder="Re-enter password to verify"
+                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"
+                  />
+                </div>
+              )}
+
+              {error && (
+                <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">
+                  {error}
+                </div>
+              )}
+
+              {info && (
+                <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-800">
+                  {info}
+                </div>
+              )}
+
+              <button
+                type="submit"
+                className="w-full rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700"
+              >
+                {mode === "login" ? "Login" : "Create Profile & Continue"}
+              </button>
+
+              {mode === "login" && (
+                <p className="text-center text-xs text-slate-500">
+                  Don&apos;t have a profile yet?{" "}
+                  <button
+                    type="button"
+                    onClick={() => switchMode("signup")}
+                    className="font-semibold text-emerald-700 hover:underline"
+                  >
+                    Sign Up first
+                  </button>
+                </p>
+              )}
+            </form>
+          </>
+        )}
       </div>
     </div>
   );
