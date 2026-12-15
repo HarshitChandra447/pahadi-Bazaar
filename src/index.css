@@ -28,12 +28,12 @@
   z-index: 0;
   pointer-events: none;
   background-image:
-    linear-gradient(180deg, rgba(244, 241, 234, 0.88) 0%, rgba(244, 241, 234, 0.74) 38%, rgba(244, 241, 234, 0.94) 100%),
+    linear-gradient(180deg, rgba(244, 241, 234, 0.9) 0%, rgba(244, 241, 234, 0.78) 42%, rgba(244, 241, 234, 0.95) 100%),
     url("https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1920&q=80");
   background-size: cover;
   background-position: center top;
   background-repeat: no-repeat;
-  filter: saturate(0.88) contrast(1.03);
+  filter: saturate(0.86) contrast(1.02);
 }
 
 .himalayan-page-bg > * {
@@ -41,59 +41,29 @@
   z-index: 1;
 }
 
-.himalayan-hero-card {
-  position: relative;
-  overflow: hidden;
-  border-radius: 1.5rem;
-  border: 1px solid rgba(255, 255, 255, 0.24);
-  background-color: #10241c;
-  box-shadow: 0 24px 60px -15px rgba(15, 31, 24, 0.35);
-}
-
-.himalayan-hero-bg {
-  position: absolute;
-  inset: 0;
-  background-image: url("https://images.unsplash.com/photo-1544735716-392fe2489ffa?auto=format&fit=crop&w=1600&q=80");
-  background-size: cover;
-  background-position: center 45%;
-  transform: scale(1.03);
-  filter: saturate(0.95) contrast(1.04);
-}
-
-.himalayan-hero-scrim {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    115deg,
-    rgba(9, 24, 18, 0.92) 0%,
-    rgba(13, 35, 26, 0.78) 54%,
-    rgba(16, 40, 30, 0.42) 100%
-  );
-}
-
 @keyframes cardRiseIn {
   from {
     opacity: 0;
-    transform: translateY(16px) scale(0.985);
+    transform: translateY(14px);
   }
   to {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translateY(0);
   }
 }
 
 .card-rise-in {
   opacity: 0;
-  animation: cardRiseIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: cardRiseIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .steppe-intro-banner {
   position: relative;
   overflow: hidden;
   border-radius: 1.75rem;
-  border: 1px solid rgba(255, 255, 255, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.24);
   background-color: #0d2219;
-  box-shadow: 0 26px 64px -18px rgba(12, 27, 20, 0.42);
+  box-shadow: 0 24px 56px -18px rgba(12, 27, 20, 0.38);
 }
 
 .steppe-intro-photo {
@@ -101,8 +71,8 @@
   inset: 0;
   background-image: url("https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1800&q=80");
   background-size: cover;
-  background-position: center 38%;
-  filter: saturate(0.96) contrast(1.05);
+  background-position: center 40%;
+  filter: saturate(0.95) contrast(1.04);
 }
 
 .steppe-intro-scrim {
@@ -111,7 +81,7 @@
   background: linear-gradient(
     115deg,
     rgba(8, 22, 16, 0.92) 0%,
-    rgba(12, 34, 25, 0.78) 52%,
-    rgba(15, 42, 31, 0.48) 100%
+    rgba(12, 34, 25, 0.78) 55%,
+    rgba(15, 42, 31, 0.45) 100%
   );
 }

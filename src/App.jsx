@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { CATEGORIES, PAHADI_PRODUCTS } from "./data/pahadiProducts";
 import Navbar from "./components/Navbar";
-import CultureCarousel from "./components/CultureCarousel";
 import ProductCard from "./components/ProductCard";
 import ProductZoomModal from "./components/ProductZoomModal";
 import CartDrawer from "./components/CartDrawer";
@@ -43,6 +42,18 @@ export default function App() {
   const [pendingCheckout, setPendingCheckout] = useState(false);
   const [isAddressOpen, setIsAddressOpen] = useState(false);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
+
+  const hasOverlayOpen =
+    Boolean(zoomProduct) || isCartOpen || isLoginOpen || isAddressOpen || isCheckoutOpen;
+
+  useEffect(() => {
+    if (!hasOverlayOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [hasOverlayOpen]);
 
   useEffect(() => {
     localStorage.setItem("pahadi_user_v2", JSON.stringify(user));
@@ -162,21 +173,19 @@ export default function App() {
             <div className="inline-flex flex-wrap items-center gap-2 rounded-full border border-emerald-200/30 bg-emerald-950/65 px-3.5 py-1 text-[11px] font-semibold tracking-wider text-emerald-200 uppercase backdrop-blur-xs">
               <span>High Mountain Steppe · Kumaon &amp; Garhwal</span>
               <span className="text-emerald-400/70">•</span>
-              <span>Prices in INR (₹)</span>
-              <span className="text-emerald-400/70">•</span>
-              <span>Free Delivery on ₹499+</span>
+              <span>Colors of the Mountains</span>
             </div>
 
             <h1 className="mt-4 text-3xl leading-[1.08] font-bold tracking-tight text-white sm:text-5xl">
-              Bringing Uttarakhand&apos;s Living Culture &amp; Crafts to Life
+              Pahadi Bazaar — Bringing the Spirit &amp; Colors of the Mountains to Life
             </h1>
 
             <p className="mt-3 max-w-2xl text-sm leading-relaxed text-stone-200 sm:text-base">
-              Our goal with Pahadi Bazaar is to carry the spirit of high-altitude mountain steppe,
-              hill villages, and traditional craftsmanship from Uttarakhand into a modern storefront—so
-              every weave, spice, and craft connects directly to the culture behind it. Browse freely
-              without signing in; orders under ₹499 add a 10% delivery charge, while orders ₹499 and
-              above deliver free.
+              Pahadi regions carry a rich tapestry of high mountain steppe, terraced ridges,
+              handloom woolens, mountain grains, aromatic spices, and everyday crafts shaped by
+              generations in Uttarakhand. Our goal is to bring the warmth, textures, and colors of
+              these hills into a thoughtful digital space where every piece reflects the land it
+              comes from.
             </p>
 
             <div className="mt-6 flex flex-wrap items-center gap-3">
@@ -184,22 +193,20 @@ export default function App() {
                 href="#pahadi-products"
                 className="rounded-xl bg-amber-400 px-5 py-2.5 text-xs font-bold text-stone-950 shadow-sm transition hover:bg-amber-300 sm:text-sm"
               >
-                Explore Products
+                Explore the Collection
               </a>
               <span className="text-xs text-stone-300">
-                Guest browsing enabled · Sign up only when ready to checkout
+                Kumaon &amp; Garhwal · Prices in INR (₹)
               </span>
             </div>
           </div>
         </section>
 
-        <CultureCarousel />
-
         <section id="pahadi-products" className="mt-10">
           <div className="flex flex-col justify-between gap-4 rounded-2xl border border-stone-200/90 bg-white/90 p-5 shadow-xs backdrop-blur-md sm:flex-row sm:items-center sm:p-6">
             <div>
               <p className="text-xs font-bold tracking-widest text-emerald-800 uppercase">
-                Curated Storefront Collection
+                Curated Mountain Collection
               </p>
               <h2 className="mt-1 text-2xl font-bold text-stone-900 sm:text-3xl">
                 Uttarakhand Products &amp; Artisan Goods

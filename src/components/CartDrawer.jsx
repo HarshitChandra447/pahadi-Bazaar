@@ -14,7 +14,7 @@ export default function CartDrawer({
   const amountRemainingForFreeDelivery = Math.max(0, 499 - subtotal);
 
   return (
-    <div className="fixed inset-0 z-30 flex justify-end bg-slate-950/50">
+    <div className="fixed inset-0 z-50 flex justify-end bg-slate-950/50">
       <aside className="flex h-full w-full max-w-md flex-col bg-white shadow-xl">
         <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
           <h2 className="text-lg font-bold text-slate-900">Your Cart</h2>
