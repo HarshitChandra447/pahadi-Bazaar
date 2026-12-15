@@ -5,7 +5,8 @@ export default function OrdersSection({ orders, latestOrderBanner }) {
         <div>
           <h2 className="text-xl font-bold text-slate-900">Your Orders</h2>
           <p className="text-xs text-slate-500">
-            Orders placed from checkout appear here (free delivery on ₹499+, 10% delivery fee below ₹499).
+            Free delivery on ₹499+ (10% below ₹499) · +₹20 fee for Cash on Delivery · Expected
+            delivery within 7 days.
           </p>
         </div>
         <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">
@@ -19,10 +20,8 @@ export default function OrdersSection({ orders, latestOrderBanner }) {
           <p className="mt-0.5 text-xs text-emerald-800">
             Status: {latestOrderBanner.status} · Total: ₹
             {latestOrderBanner.total.toLocaleString("en-IN")}
-            {latestOrderBanner.payment?.label
-              ? ` · ${latestOrderBanner.payment.label}${
-                  latestOrderBanner.payment.upiId ? ` (${latestOrderBanner.payment.upiId})` : ""
-                }`
+            {latestOrderBanner.expectedDeliveryDate
+              ? ` · Expected by ${latestOrderBanner.expectedDeliveryDate} (7-day window)`
               : ""}
           </p>
         </div>
@@ -45,8 +44,27 @@ export default function OrdersSection({ orders, latestOrderBanner }) {
                 : subtotal > 0 && subtotal < 499
                   ? Math.round(subtotal * 0.1)
                   : 0;
+            const codFee =
+              typeof order.codCharge === "number"
+                ? order.codCharge
+                : order.payment?.method === "cod"
+                  ? 20
+                  : 0;
             const total =
-              typeof order.total === "number" ? order.total : subtotal + deliveryCharge;
+              typeof order.total === "number"
+                ? order.total
+                : subtotal + deliveryCharge + codFee;
+
+            const expectedDelivery =
+              order.expectedDeliveryDate ||
+              new Date(
+                (order.createdAtIso ? new Date(order.createdAtIso).getTime() : Date.now()) +
+                  7 * 24 * 60 * 60 * 1000
+              ).toLocaleDateString("en-IN", {
+                day: "numeric",
+                month: "short",
+                year: "numeric",
+              });
 
             return (
               <div
@@ -89,6 +107,12 @@ export default function OrdersSection({ orders, latestOrderBanner }) {
                         : `₹${deliveryCharge.toLocaleString("en-IN")}`}
                     </span>
                   </div>
+                  {codFee > 0 && (
+                    <div className="flex justify-between">
+                      <span>Cash on Delivery Fee</span>
+                      <span>₹{codFee.toLocaleString("en-IN")}</span>
+                    </div>
+                  )}
                   {order.payment?.label && (
                     <div className="flex justify-between">
                       <span>Payment</span>
@@ -98,6 +122,10 @@ export default function OrdersSection({ orders, latestOrderBanner }) {
                       </span>
                     </div>
                   )}
+                  <div className="flex justify-between">
+                    <span>Expected Delivery (7-Day Range)</span>
+                    <strong className="text-emerald-800">{expectedDelivery}</strong>
+                  </div>
                 </div>
 
                 <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-2.5 text-xs text-slate-600">

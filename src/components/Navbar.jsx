@@ -5,6 +5,7 @@ export default function Navbar({
   onOpenLogin,
   onLogout,
   onOpenCart,
+  onOpenAdmin,
 }) {
   return (
     <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur">
@@ -59,6 +60,14 @@ export default function Navbar({
               Login / Sign Up
             </button>
           )}
+
+          <button
+            type="button"
+            onClick={onOpenAdmin}
+            className="rounded-lg border border-slate-300 bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-200"
+          >
+            Admin
+          </button>
         </div>
       </div>
     </header>

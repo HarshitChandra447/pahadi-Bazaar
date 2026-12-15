@@ -7,15 +7,9 @@ import CartDrawer from "./components/CartDrawer";
 import LoginModal from "./components/LoginModal";
 import CheckoutModal from "./components/CheckoutModal";
 import OrdersSection from "./components/OrdersSection";
+import AdminPanel from "./components/AdminPanel";
 
-const EMPTY_ADDRESS = {
-  fullName: "",
-  phone: "",
-  line1: "",
-  city: "",
-  state: "Uttarakhand",
-  pincode: "",
-};
+const COD_FEE = 20;
 
 function readStorage(key, fallback) {
   try {
@@ -28,10 +22,13 @@ function readStorage(key, fallback) {
 
 export default function App() {
   const [category, setCategory] = useState("All");
-  const [user, setUser] = useState(() => readStorage("pahadi_user_v3", null));
-  const [address, setAddress] = useState(() => readStorage("pahadi_address_v3", EMPTY_ADDRESS));
-  const [cart, setCart] = useState(() => readStorage("pahadi_cart_v3", []));
-  const [orders, setOrders] = useState(() => readStorage("pahadi_orders_v3", []));
+  const [user, setUser] = useState(() => readStorage("pahadi_user_v4", null));
+  const [addresses, setAddresses] = useState(() => readStorage("pahadi_addresses_v4", []));
+  const [selectedAddressId, setSelectedAddressId] = useState(() =>
+    readStorage("pahadi_selected_address_v4", null)
+  );
+  const [cart, setCart] = useState(() => readStorage("pahadi_cart_v4", []));
+  const [orders, setOrders] = useState(() => readStorage("pahadi_orders_v4", []));
   const [latestOrderBanner, setLatestOrderBanner] = useState(null);
 
   const [zoomProduct, setZoomProduct] = useState(null);
@@ -40,21 +37,26 @@ export default function App() {
   const [loginReason, setLoginReason] = useState("");
   const [pendingCheckout, setPendingCheckout] = useState(false);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
+  const [isAdminOpen, setIsAdminOpen] = useState(false);
 
   useEffect(() => {
-    localStorage.setItem("pahadi_user_v3", JSON.stringify(user));
+    localStorage.setItem("pahadi_user_v4", JSON.stringify(user));
   }, [user]);
 
   useEffect(() => {
-    localStorage.setItem("pahadi_address_v3", JSON.stringify(address));
-  }, [address]);
+    localStorage.setItem("pahadi_addresses_v4", JSON.stringify(addresses));
+  }, [addresses]);
 
   useEffect(() => {
-    localStorage.setItem("pahadi_cart_v3", JSON.stringify(cart));
+    localStorage.setItem("pahadi_selected_address_v4", JSON.stringify(selectedAddressId));
+  }, [selectedAddressId]);
+
+  useEffect(() => {
+    localStorage.setItem("pahadi_cart_v4", JSON.stringify(cart));
   }, [cart]);
 
   useEffect(() => {
-    localStorage.setItem("pahadi_orders_v3", JSON.stringify(orders));
+    localStorage.setItem("pahadi_orders_v4", JSON.stringify(orders));
   }, [orders]);
 
   const filteredProducts = useMemo(() => {
@@ -97,8 +99,17 @@ export default function App() {
 
   const handleAuthSuccess = (loggedInUser) => {
     setUser(loggedInUser);
-    if (loggedInUser?.address) {
-      setAddress(loggedInUser.address);
+    if (loggedInUser?.address?.line1) {
+      const signupAddr = {
+        id: `signup-${loggedInUser.email}`,
+        label: "Primary (Sign Up)",
+        ...loggedInUser.address,
+      };
+      setAddresses((prev) => {
+        const exists = prev.some((a) => a.id === signupAddr.id);
+        return exists ? prev : [signupAddr, ...prev];
+      });
+      setSelectedAddressId((prev) => prev || signupAddr.id);
     }
     setIsLoginOpen(false);
     setLoginReason("");
@@ -108,29 +119,44 @@ export default function App() {
     }
   };
 
+  const handleAddAddress = (newAddr) => {
+    setAddresses((prev) => [...prev, newAddr]);
+    setSelectedAddressId(newAddr.id);
+  };
+
   const subtotal = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
   const deliveryCharge = subtotal > 0 && subtotal < 499 ? Math.round(subtotal * 0.1) : 0;
-  const grandTotal = subtotal + deliveryCharge;
+  const baseTotalBeforeCod = subtotal + deliveryCharge;
 
-  const handleConfirmOrder = (paymentInfo) => {
-    const effectiveAddress =
-      address?.line1?.trim() && address?.city?.trim()
-        ? address
-        : user?.address || EMPTY_ADDRESS;
+  const handleConfirmOrder = ({ address: orderAddress, payment, codCharge, total }) => {
+    const now = new Date();
+    const expectedDeliveryDate = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000).toLocaleDateString(
+      "en-IN",
+      {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      }
+    );
 
     const newOrder = {
       id: `PB-${Date.now().toString().slice(-6)}`,
-      createdAt: new Date().toLocaleString("en-IN"),
+      createdAtIso: now.toISOString(),
+      createdAt: now.toLocaleString("en-IN"),
+      expectedDeliveryDate,
       status:
-        paymentInfo?.method === "upi"
+        payment?.method === "upi"
           ? "Confirmed (Demo UPI Paid)"
           : "Confirmed (Cash on Delivery)",
+      customerName: user?.name || orderAddress?.fullName || "Customer",
+      customerEmail: user?.email || "",
       items: cart,
-      address: effectiveAddress,
-      payment: paymentInfo || { method: "cod", label: "Cash on Delivery", upiId: null },
+      address: orderAddress,
+      payment,
       subtotal,
       deliveryCharge,
-      total: grandTotal,
+      codCharge,
+      total,
     };
 
     setOrders((prev) => [newOrder, ...prev]);
@@ -157,6 +183,7 @@ export default function App() {
           setPendingCheckout(false);
         }}
         onOpenCart={() => setIsCartOpen(true)}
+        onOpenAdmin={() => setIsAdminOpen(true)}
       />
 
       <main className="mx-auto max-w-6xl px-4 py-8">
@@ -191,7 +218,7 @@ export default function App() {
                 Explore the Collection
               </a>
               <span className="text-xs text-stone-300">
-                Kumaon &amp; Garhwal · Prices in INR (₹)
+                Kumaon &amp; Garhwal · Prices in INR (₹) · 7-Day Delivery Window
               </span>
             </div>
           </div>
@@ -257,7 +284,7 @@ export default function App() {
         items={cart}
         subtotal={subtotal}
         deliveryCharge={deliveryCharge}
-        grandTotal={grandTotal}
+        grandTotal={baseTotalBeforeCod}
         onUpdateQty={handleUpdateQty}
         onRemoveItem={handleRemoveItem}
         onProceedToCheckout={handleProceedToCheckout}
@@ -280,16 +307,25 @@ export default function App() {
         isOpen={isCheckoutOpen}
         onClose={() => setIsCheckoutOpen(false)}
         user={user}
-        address={address}
+        addresses={addresses}
+        selectedAddressId={selectedAddressId}
+        onSelectAddress={setSelectedAddressId}
+        onAddAddress={handleAddAddress}
         items={cart}
         subtotal={subtotal}
         deliveryCharge={deliveryCharge}
-        grandTotal={grandTotal}
+        codCharge={COD_FEE}
         onOpenLogin={() => {
           setIsCheckoutOpen(false);
           setIsLoginOpen(true);
         }}
         onConfirmOrder={handleConfirmOrder}
+      />
+
+      <AdminPanel
+        isOpen={isAdminOpen}
+        onClose={() => setIsAdminOpen(false)}
+        orders={orders}
       />
     </div>
   );
