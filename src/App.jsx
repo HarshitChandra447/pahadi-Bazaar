@@ -43,18 +43,6 @@ export default function App() {
   const [isAddressOpen, setIsAddressOpen] = useState(false);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
 
-  const hasOverlayOpen =
-    Boolean(zoomProduct) || isCartOpen || isLoginOpen || isAddressOpen || isCheckoutOpen;
-
-  useEffect(() => {
-    if (!hasOverlayOpen) return;
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = prevOverflow;
-    };
-  }, [hasOverlayOpen]);
-
   useEffect(() => {
     localStorage.setItem("pahadi_user_v2", JSON.stringify(user));
   }, [user]);

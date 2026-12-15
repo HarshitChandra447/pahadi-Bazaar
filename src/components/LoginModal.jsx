@@ -32,6 +32,7 @@ export default function LoginModal({ isOpen, reason, onClose, user, onLogin, onL
       setInfo("");
       setPassword("");
       setConfirmPassword("");
+      setMode("login");
       if (!user) {
         setName("");
         setAge("");
@@ -109,7 +110,6 @@ export default function LoginModal({ isOpen, reason, onClose, user, onLogin, onL
       return;
     }
 
-    // Login mode: must match a previously registered account
     if (!normalizedEmail || !password) {
       setError("Please enter your registered email and password.");
       return;
@@ -120,7 +120,7 @@ export default function LoginModal({ isOpen, reason, onClose, user, onLogin, onL
     );
 
     if (!matchedUser) {
-      setError("No account found with this email. Please Sign Up first to create your profile.");
+      setError("No account found with this email. Click 'Sign Up' above or below to create your profile.");
       return;
     }
 
@@ -134,8 +134,34 @@ export default function LoginModal({ isOpen, reason, onClose, user, onLogin, onL
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4">
-      <div className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
+    <div
+      style={{
+        position: "fixed",
+        inset: 0,
+        zIndex: 9999,
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundColor: "rgba(15, 23, 42, 0.68)",
+        padding: "16px",
+        overflowY: "auto",
+      }}
+    >
+      <div
+        style={{
+          position: "relative",
+          width: "100%",
+          maxWidth: "28rem",
+          maxHeight: "90vh",
+          overflowY: "auto",
+          borderRadius: "1rem",
+          backgroundColor: "#ffffff",
+          border: "1px solid #e2e8f0",
+          padding: "24px",
+          boxShadow: "0 25px 50px -12px rgba(0, 0, 0, 0.35)",
+          color: "#0f172a",
+        }}
+      >
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-bold text-slate-900">
             {user
@@ -147,7 +173,7 @@ export default function LoginModal({ isOpen, reason, onClose, user, onLogin, onL
           <button
             type="button"
             onClick={onClose}
-            className="rounded-md px-2 py-1 text-sm text-slate-500 hover:bg-slate-100"
+            className="rounded-md px-2 py-1 text-sm font-medium text-slate-500 hover:bg-slate-100"
           >
             Close
           </button>
@@ -155,7 +181,7 @@ export default function LoginModal({ isOpen, reason, onClose, user, onLogin, onL
 
         {user ? (
           <div className="mt-4 space-y-4">
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm space-y-1.5">
+            <div className="space-y-1.5 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm">
               <p>
                 <span className="text-xs font-semibold uppercase text-slate-500">Name:</span>{" "}
                 <span className="font-semibold text-slate-900">{user.name}</span>
@@ -238,7 +264,7 @@ export default function LoginModal({ isOpen, reason, onClose, user, onLogin, onL
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       placeholder="Enter your full name"
-                      className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"
+                      className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none"
                     />
                   </div>
 
@@ -253,7 +279,7 @@ export default function LoginModal({ isOpen, reason, onClose, user, onLogin, onL
                         value={age}
                         onChange={(e) => setAge(e.target.value)}
                         placeholder="e.g. 22"
-                        className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"
+                        className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none"
                       />
                     </div>
 
@@ -268,7 +294,7 @@ export default function LoginModal({ isOpen, reason, onClose, user, onLogin, onL
                         value={phone}
                         onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))}
                         placeholder="10-digit number"
-                        className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"
+                        className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none"
                       />
                     </div>
                   </div>
@@ -283,7 +309,7 @@ export default function LoginModal({ isOpen, reason, onClose, user, onLogin, onL
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@example.com"
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"
+                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none"
                 />
               </div>
 
@@ -297,7 +323,7 @@ export default function LoginModal({ isOpen, reason, onClose, user, onLogin, onL
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder={mode === "signup" ? "Create a password (min 4 chars)" : "Enter your password"}
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"
+                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none"
                 />
               </div>
 
@@ -312,7 +338,7 @@ export default function LoginModal({ isOpen, reason, onClose, user, onLogin, onL
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     placeholder="Re-enter password to verify"
-                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"
+                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none"
                   />
                 </div>
               )}
