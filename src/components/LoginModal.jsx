@@ -23,13 +23,15 @@ export default function LoginModal({ isOpen, reason, onClose, user, onLogin, onL
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [addressLine1, setAddressLine1] = useState("");
+  const [city, setCity] = useState("");
+  const [stateName, setStateName] = useState("Uttarakhand");
+  const [pincode, setPincode] = useState("");
   const [error, setError] = useState("");
-  const [info, setInfo] = useState("");
 
   useEffect(() => {
     if (isOpen) {
       setError("");
-      setInfo("");
       setPassword("");
       setConfirmPassword("");
       setMode("login");
@@ -38,6 +40,10 @@ export default function LoginModal({ isOpen, reason, onClose, user, onLogin, onL
         setAge("");
         setPhone("");
         setEmail("");
+        setAddressLine1("");
+        setCity("");
+        setStateName("Uttarakhand");
+        setPincode("");
       }
     }
   }, [isOpen, user]);
@@ -47,7 +53,6 @@ export default function LoginModal({ isOpen, reason, onClose, user, onLogin, onL
   const switchMode = (nextMode) => {
     setMode(nextMode);
     setError("");
-    setInfo("");
     setPassword("");
     setConfirmPassword("");
   };
@@ -55,14 +60,25 @@ export default function LoginModal({ isOpen, reason, onClose, user, onLogin, onL
   const handleSubmit = (e) => {
     e.preventDefault();
     setError("");
-    setInfo("");
 
     const normalizedEmail = email.trim().toLowerCase();
     const registeredUsers = readRegisteredUsers();
 
     if (mode === "signup") {
-      if (!name.trim() || !age.trim() || !phone.trim() || !normalizedEmail || !password) {
-        setError("Please fill in your name, age, phone number, email, and password.");
+      if (
+        !name.trim() ||
+        !age.trim() ||
+        !phone.trim() ||
+        !normalizedEmail ||
+        !password ||
+        !addressLine1.trim() ||
+        !city.trim() ||
+        !stateName.trim() ||
+        !pincode.trim()
+      ) {
+        setError(
+          "Please fill in your name, age, phone number, delivery address, email, and password."
+        );
         return;
       }
 
@@ -74,6 +90,11 @@ export default function LoginModal({ isOpen, reason, onClose, user, onLogin, onL
 
       if (!/^\d{10}$/.test(phone.trim())) {
         setError("Please enter a valid 10-digit mobile number.");
+        return;
+      }
+
+      if (!/^\d{6}$/.test(pincode.trim())) {
+        setError("Please enter a valid 6-digit PIN code.");
         return;
       }
 
@@ -95,12 +116,22 @@ export default function LoginModal({ isOpen, reason, onClose, user, onLogin, onL
         return;
       }
 
+      const savedAddress = {
+        fullName: name.trim(),
+        phone: phone.trim(),
+        line1: addressLine1.trim(),
+        city: city.trim(),
+        state: stateName.trim(),
+        pincode: pincode.trim(),
+      };
+
       const newProfile = {
         name: name.trim(),
         age: parsedAge,
         phone: phone.trim(),
         email: normalizedEmail,
         password,
+        address: savedAddress,
       };
 
       saveRegisteredUsers([...registeredUsers, newProfile]);
@@ -120,7 +151,9 @@ export default function LoginModal({ isOpen, reason, onClose, user, onLogin, onL
     );
 
     if (!matchedUser) {
-      setError("No account found with this email. Click 'Sign Up' above or below to create your profile.");
+      setError(
+        "No account found with this email. Click 'Sign Up' above or below to create your profile."
+      );
       return;
     }
 
@@ -151,7 +184,7 @@ export default function LoginModal({ isOpen, reason, onClose, user, onLogin, onL
         style={{
           position: "relative",
           width: "100%",
-          maxWidth: "28rem",
+          maxWidth: "30rem",
           maxHeight: "90vh",
           overflowY: "auto",
           borderRadius: "1rem",
@@ -165,7 +198,7 @@ export default function LoginModal({ isOpen, reason, onClose, user, onLogin, onL
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-bold text-slate-900">
             {user
-              ? "Your Profile"
+              ? "Your Profile & Address"
               : mode === "login"
                 ? "Login to Pahadi Bazaar"
                 : "Create Your Profile"}
@@ -202,6 +235,17 @@ export default function LoginModal({ isOpen, reason, onClose, user, onLogin, onL
                 <span className="text-xs font-semibold uppercase text-slate-500">Email:</span>{" "}
                 <span className="text-slate-800">{user.email}</span>
               </p>
+              {user.address?.line1 && (
+                <p className="pt-1 border-t border-slate-200">
+                  <span className="text-xs font-semibold uppercase text-slate-500">
+                    Address:
+                  </span>{" "}
+                  <span className="text-slate-800">
+                    {user.address.line1}, {user.address.city}, {user.address.state} -{" "}
+                    {user.address.pincode}
+                  </span>
+                </p>
+              )}
             </div>
 
             <div className="flex justify-end gap-2">
@@ -298,6 +342,59 @@ export default function LoginModal({ isOpen, reason, onClose, user, onLogin, onL
                       />
                     </div>
                   </div>
+
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700">
+                      Street / Locality / Landmark
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={addressLine1}
+                      onChange={(e) => setAddressLine1(e.target.value)}
+                      placeholder="House no., street, locality"
+                      className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2.5">
+                    <div>
+                      <label className="block text-xs font-medium text-slate-700">City / Town</label>
+                      <input
+                        type="text"
+                        required
+                        value={city}
+                        onChange={(e) => setCity(e.target.value)}
+                        placeholder="e.g. Haldwani"
+                        className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-medium text-slate-700">State</label>
+                      <input
+                        type="text"
+                        required
+                        value={stateName}
+                        onChange={(e) => setStateName(e.target.value)}
+                        placeholder="Uttarakhand"
+                        className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-medium text-slate-700">PIN Code</label>
+                      <input
+                        type="text"
+                        required
+                        maxLength={6}
+                        value={pincode}
+                        onChange={(e) => setPincode(e.target.value.replace(/\D/g, ""))}
+                        placeholder="6 digits"
+                        className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none"
+                      />
+                    </div>
+                  </div>
                 </>
               )}
 
@@ -322,7 +419,9 @@ export default function LoginModal({ isOpen, reason, onClose, user, onLogin, onL
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder={mode === "signup" ? "Create a password (min 4 chars)" : "Enter your password"}
+                  placeholder={
+                    mode === "signup" ? "Create a password (min 4 chars)" : "Enter your password"
+                  }
                   className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none"
                 />
               </div>
@@ -346,12 +445,6 @@ export default function LoginModal({ isOpen, reason, onClose, user, onLogin, onL
               {error && (
                 <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">
                   {error}
-                </div>
-              )}
-
-              {info && (
-                <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-800">
-                  {info}
                 </div>
               )}
 

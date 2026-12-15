@@ -5,7 +5,6 @@ import ProductCard from "./components/ProductCard";
 import ProductZoomModal from "./components/ProductZoomModal";
 import CartDrawer from "./components/CartDrawer";
 import LoginModal from "./components/LoginModal";
-import AddressModal from "./components/AddressModal";
 import CheckoutModal from "./components/CheckoutModal";
 import OrdersSection from "./components/OrdersSection";
 
@@ -29,10 +28,10 @@ function readStorage(key, fallback) {
 
 export default function App() {
   const [category, setCategory] = useState("All");
-  const [user, setUser] = useState(() => readStorage("pahadi_user_v2", null));
-  const [address, setAddress] = useState(() => readStorage("pahadi_address_v2", EMPTY_ADDRESS));
-  const [cart, setCart] = useState(() => readStorage("pahadi_cart_v2", []));
-  const [orders, setOrders] = useState(() => readStorage("pahadi_orders_v2", []));
+  const [user, setUser] = useState(() => readStorage("pahadi_user_v3", null));
+  const [address, setAddress] = useState(() => readStorage("pahadi_address_v3", EMPTY_ADDRESS));
+  const [cart, setCart] = useState(() => readStorage("pahadi_cart_v3", []));
+  const [orders, setOrders] = useState(() => readStorage("pahadi_orders_v3", []));
   const [latestOrderBanner, setLatestOrderBanner] = useState(null);
 
   const [zoomProduct, setZoomProduct] = useState(null);
@@ -40,23 +39,22 @@ export default function App() {
   const [isLoginOpen, setIsLoginOpen] = useState(false);
   const [loginReason, setLoginReason] = useState("");
   const [pendingCheckout, setPendingCheckout] = useState(false);
-  const [isAddressOpen, setIsAddressOpen] = useState(false);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
 
   useEffect(() => {
-    localStorage.setItem("pahadi_user_v2", JSON.stringify(user));
+    localStorage.setItem("pahadi_user_v3", JSON.stringify(user));
   }, [user]);
 
   useEffect(() => {
-    localStorage.setItem("pahadi_address_v2", JSON.stringify(address));
+    localStorage.setItem("pahadi_address_v3", JSON.stringify(address));
   }, [address]);
 
   useEffect(() => {
-    localStorage.setItem("pahadi_cart_v2", JSON.stringify(cart));
+    localStorage.setItem("pahadi_cart_v3", JSON.stringify(cart));
   }, [cart]);
 
   useEffect(() => {
-    localStorage.setItem("pahadi_orders_v2", JSON.stringify(orders));
+    localStorage.setItem("pahadi_orders_v3", JSON.stringify(orders));
   }, [orders]);
 
   const filteredProducts = useMemo(() => {
@@ -99,6 +97,9 @@ export default function App() {
 
   const handleAuthSuccess = (loggedInUser) => {
     setUser(loggedInUser);
+    if (loggedInUser?.address) {
+      setAddress(loggedInUser.address);
+    }
     setIsLoginOpen(false);
     setLoginReason("");
     if (pendingCheckout) {
@@ -111,13 +112,22 @@ export default function App() {
   const deliveryCharge = subtotal > 0 && subtotal < 499 ? Math.round(subtotal * 0.1) : 0;
   const grandTotal = subtotal + deliveryCharge;
 
-  const handleConfirmOrder = () => {
+  const handleConfirmOrder = (paymentInfo) => {
+    const effectiveAddress =
+      address?.line1?.trim() && address?.city?.trim()
+        ? address
+        : user?.address || EMPTY_ADDRESS;
+
     const newOrder = {
       id: `PB-${Date.now().toString().slice(-6)}`,
       createdAt: new Date().toLocaleString("en-IN"),
-      status: "Confirmed (Payment Pending / Demo Checkout)",
+      status:
+        paymentInfo?.method === "upi"
+          ? "Confirmed (Demo UPI Paid)"
+          : "Confirmed (Cash on Delivery)",
       items: cart,
-      address,
+      address: effectiveAddress,
+      payment: paymentInfo || { method: "cod", label: "Cash on Delivery", upiId: null },
       subtotal,
       deliveryCharge,
       total: grandTotal,
@@ -130,13 +140,11 @@ export default function App() {
   };
 
   const totalCartItems = cart.reduce((sum, item) => sum + item.qty, 0);
-  const hasAddress = Boolean(address?.line1?.trim() && address?.city?.trim());
 
   return (
     <div id="top" className="himalayan-page-bg text-slate-900">
       <Navbar
         user={user}
-        hasAddress={hasAddress}
         cartCount={totalCartItems}
         ordersCount={orders.length}
         onOpenLogin={() => {
@@ -148,7 +156,6 @@ export default function App() {
           setUser(null);
           setPendingCheckout(false);
         }}
-        onOpenAddress={() => setIsAddressOpen(true)}
         onOpenCart={() => setIsCartOpen(true)}
       />
 
@@ -269,13 +276,6 @@ export default function App() {
         onLogout={() => setUser(null)}
       />
 
-      <AddressModal
-        isOpen={isAddressOpen}
-        onClose={() => setIsAddressOpen(false)}
-        address={address}
-        onSaveAddress={setAddress}
-      />
-
       <CheckoutModal
         isOpen={isCheckoutOpen}
         onClose={() => setIsCheckoutOpen(false)}
@@ -288,10 +288,6 @@ export default function App() {
         onOpenLogin={() => {
           setIsCheckoutOpen(false);
           setIsLoginOpen(true);
-        }}
-        onOpenAddress={() => {
-          setIsCheckoutOpen(false);
-          setIsAddressOpen(true);
         }}
         onConfirmOrder={handleConfirmOrder}
       />

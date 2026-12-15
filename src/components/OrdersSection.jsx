@@ -18,14 +18,19 @@ export default function OrdersSection({ orders, latestOrderBanner }) {
           <p className="font-bold">This is your order — Order #{latestOrderBanner.id}</p>
           <p className="mt-0.5 text-xs text-emerald-800">
             Status: {latestOrderBanner.status} · Total: ₹
-            {latestOrderBanner.total.toLocaleString("en-IN")} · No payment collected
+            {latestOrderBanner.total.toLocaleString("en-IN")}
+            {latestOrderBanner.payment?.label
+              ? ` · ${latestOrderBanner.payment.label}${
+                  latestOrderBanner.payment.upiId ? ` (${latestOrderBanner.payment.upiId})` : ""
+                }`
+              : ""}
           </p>
         </div>
       )}
 
       {orders.length === 0 ? (
         <p className="mt-6 text-sm text-slate-500">
-          No orders yet. Add products to cart, log in or sign up, set your address, and checkout.
+          No orders yet. Add products to cart, sign up with your profile &amp; address, and checkout.
         </p>
       ) : (
         <div className="mt-5 space-y-4">
@@ -84,6 +89,15 @@ export default function OrdersSection({ orders, latestOrderBanner }) {
                         : `₹${deliveryCharge.toLocaleString("en-IN")}`}
                     </span>
                   </div>
+                  {order.payment?.label && (
+                    <div className="flex justify-between">
+                      <span>Payment</span>
+                      <span>
+                        {order.payment.label}
+                        {order.payment.upiId ? ` (${order.payment.upiId})` : ""}
+                      </span>
+                    </div>
+                  )}
                 </div>
 
                 <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-2.5 text-xs text-slate-600">

@@ -1,11 +1,9 @@
 export default function Navbar({
   user,
-  hasAddress,
   cartCount,
   ordersCount,
   onOpenLogin,
   onLogout,
-  onOpenAddress,
   onOpenCart,
 }) {
   return (
@@ -16,14 +14,6 @@ export default function Navbar({
         </a>
 
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={onOpenAddress}
-            className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-50"
-          >
-            {hasAddress ? "Address ✓" : "Add Address"}
-          </button>
-
           <a
             href="#your-orders"
             className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-50"
@@ -47,7 +37,7 @@ export default function Navbar({
               <button
                 type="button"
                 onClick={onOpenLogin}
-                title="View profile details"
+                title="View profile and saved address"
                 className="rounded-lg bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-100"
               >
                 Hi, {user.name.split(" ")[0]}
