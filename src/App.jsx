@@ -20,42 +20,85 @@ function readStorage(key, fallback) {
 
 export default function App() {
   const [category, setCategory] = useState("All");
-  const [user, setUser] = useState(() => readStorage("pahadi_user_v4", null));
-  const [isAdminLoggedIn, setIsAdminLoggedIn] = useState(false);
-  const [addresses, setAddresses] = useState(() => readStorage("pahadi_addresses_v4", []));
-  const [selectedAddressId, setSelectedAddressId] = useState(() =>
-    readStorage("pahadi_selected_address_v4", null)
+
+  // Active logged-in user (null when logged out or in admin mode)
+  const [user, setUser] = useState(() => readStorage("pahadi_active_user_v1", null));
+  const [isAdminLoggedIn, setIsAdminLoggedIn] = useState(() =>
+    readStorage("pahadi_admin_session_v1", false)
   );
-  const [cart, setCart] = useState(() => readStorage("pahadi_cart_v4", []));
-  const [orders, setOrders] = useState(() => readStorage("pahadi_orders_v4", []));
+
+  // Keyed strictly by normalized email: { [email]: Address[] }
+  const [addressesByEmail, setAddressesByEmail] = useState(() =>
+    readStorage("pahadi_addresses_by_email_v1", {})
+  );
+  // Keyed strictly by normalized email: { [email]: selectedAddressId }
+  const [selectedAddressByEmail, setSelectedAddressByEmail] = useState(() =>
+    readStorage("pahadi_selected_addr_by_email_v1", {})
+  );
+
+  // All orders stored with customerEmail so each user sees only their own orders,
+  // and only authenticated Admin sees all orders.
+  const [allOrders, setAllOrders] = useState(() => readStorage("pahadi_all_orders_v1", []));
   const [latestOrderBanner, setLatestOrderBanner] = useState(null);
 
+  const [cart, setCart] = useState(() => readStorage("pahadi_cart_v5", []));
   const [zoomProduct, setZoomProduct] = useState(null);
   const [isCartOpen, setIsCartOpen] = useState(false);
-  const [isLoginOpen, setIsLoginOpen] = useState(false);
-  const [loginReason, setLoginReason] = useState("");
+  const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
+  const [authReason, setAuthReason] = useState("");
   const [pendingCheckout, setPendingCheckout] = useState(false);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
 
   useEffect(() => {
-    localStorage.setItem("pahadi_user_v4", JSON.stringify(user));
+    localStorage.setItem("pahadi_active_user_v1", JSON.stringify(user));
   }, [user]);
 
   useEffect(() => {
-    localStorage.setItem("pahadi_addresses_v4", JSON.stringify(addresses));
-  }, [addresses]);
+    localStorage.setItem("pahadi_admin_session_v1", JSON.stringify(isAdminLoggedIn));
+  }, [isAdminLoggedIn]);
 
   useEffect(() => {
-    localStorage.setItem("pahadi_selected_address_v4", JSON.stringify(selectedAddressId));
-  }, [selectedAddressId]);
+    localStorage.setItem("pahadi_addresses_by_email_v1", JSON.stringify(addressesByEmail));
+  }, [addressesByEmail]);
 
   useEffect(() => {
-    localStorage.setItem("pahadi_cart_v4", JSON.stringify(cart));
+    localStorage.setItem(
+      "pahadi_selected_addr_by_email_v1",
+      JSON.stringify(selectedAddressByEmail)
+    );
+  }, [selectedAddressByEmail]);
+
+  useEffect(() => {
+    localStorage.setItem("pahadi_all_orders_v1", JSON.stringify(allOrders));
+  }, [allOrders]);
+
+  useEffect(() => {
+    localStorage.setItem("pahadi_cart_v5", JSON.stringify(cart));
   }, [cart]);
 
-  useEffect(() => {
-    localStorage.setItem("pahadi_orders_v4", JSON.stringify(orders));
-  }, [orders]);
+  const activeEmail = user?.email ? user.email.trim().toLowerCase() : null;
+
+  const currentUserAddresses = useMemo(() => {
+    if (!activeEmail) return [];
+    const list = addressesByEmail[activeEmail];
+    return Array.isArray(list) ? list : [];
+  }, [activeEmail, addressesByEmail]);
+
+  const currentSelectedAddressId = useMemo(() => {
+    if (!activeEmail) return null;
+    const savedId = selectedAddressByEmail[activeEmail];
+    if (savedId && currentUserAddresses.some((a) => a.id === savedId)) {
+      return savedId;
+    }
+    return currentUserAddresses[0]?.id || null;
+  }, [activeEmail, selectedAddressByEmail, currentUserAddresses]);
+
+  const currentUserOrders = useMemo(() => {
+    if (!activeEmail) return [];
+    return allOrders.filter(
+      (o) => (o.customerEmail || "").trim().toLowerCase() === activeEmail
+    );
+  }, [activeEmail, allOrders]);
 
   const filteredProducts = useMemo(() => {
     if (category === "All") return PAHADI_PRODUCTS;
@@ -96,42 +139,54 @@ export default function App() {
     setIsCartOpen(false);
     if (!user) {
       setPendingCheckout(true);
-      setLoginReason("Please log in or sign up to complete your purchase.");
-      setIsLoginOpen(true);
+      setAuthReason("Please log in or sign up with your Gmail/email to complete your purchase.");
+      setIsAuthModalOpen(true);
       return;
     }
     setIsCheckoutOpen(true);
   };
 
-  const handleAuthSuccess = (loggedInUser) => {
+  const handleUserAuthSuccess = (loggedInUser) => {
+    const emailKey = loggedInUser.email.trim().toLowerCase();
     setIsAdminLoggedIn(false);
-    setUser(loggedInUser);
-    if (loggedInUser?.address?.line1) {
-      const signupAddr = {
-        id: `signup-${loggedInUser.email}`,
-        label: "Primary (Sign Up)",
-        ...loggedInUser.address,
-      };
-      setAddresses((prev) => {
-        const exists = prev.some((a) => a.id === signupAddr.id);
-        return exists ? prev : [signupAddr, ...prev];
-      });
-      setSelectedAddressId((prev) => prev || signupAddr.id);
-    }
-    setIsLoginOpen(false);
-    setLoginReason("");
+    setUser({ ...loggedInUser, email: emailKey });
+
+    const initialAddrs = Array.isArray(loggedInUser.addresses) ? loggedInUser.addresses : [];
+    setAddressesByEmail((prev) => {
+      if (Array.isArray(prev[emailKey]) && prev[emailKey].length > 0) {
+        return prev;
+      }
+      return { ...prev, [emailKey]: initialAddrs };
+    });
+
+    setSelectedAddressByEmail((prev) => {
+      if (prev[emailKey]) return prev;
+      return { ...prev, [emailKey]: initialAddrs[0]?.id || null };
+    });
+
+    setIsAuthModalOpen(false);
+    setAuthReason("");
     if (pendingCheckout) {
       setPendingCheckout(false);
       setIsCheckoutOpen(true);
     }
   };
 
-  const handleAdminLogin = () => {
+  const handleUserLogout = () => {
+    setUser(null);
+    setPendingCheckout(false);
+    setIsCheckoutOpen(false);
+    setLatestOrderBanner(null);
+  };
+
+  const handleAdminLoginSuccess = () => {
+    // Strictly log out standard user session when Admin logs in
     setUser(null);
     setPendingCheckout(false);
     setIsCartOpen(false);
-    setIsLoginOpen(false);
     setIsCheckoutOpen(false);
+    setIsAuthModalOpen(false);
+    setLatestOrderBanner(null);
     setIsAdminLoggedIn(true);
   };
 
@@ -139,9 +194,18 @@ export default function App() {
     setIsAdminLoggedIn(false);
   };
 
+  const handleSelectAddress = (addrId) => {
+    if (!activeEmail) return;
+    setSelectedAddressByEmail((prev) => ({ ...prev, [activeEmail]: addrId }));
+  };
+
   const handleAddAddress = (newAddr) => {
-    setAddresses((prev) => [...prev, newAddr]);
-    setSelectedAddressId(newAddr.id);
+    if (!activeEmail) return;
+    setAddressesByEmail((prev) => {
+      const existing = Array.isArray(prev[activeEmail]) ? prev[activeEmail] : [];
+      return { ...prev, [activeEmail]: [...existing, newAddr] };
+    });
+    setSelectedAddressByEmail((prev) => ({ ...prev, [activeEmail]: newAddr.id }));
   };
 
   const subtotal = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
@@ -149,6 +213,8 @@ export default function App() {
   const totalWithDelivery = subtotal + deliveryCharge;
 
   const handleConfirmOrder = ({ address: orderAddress, payment, total }) => {
+    if (!activeEmail) return;
+
     const now = new Date();
     const expectedDeliveryDate = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000).toLocaleDateString(
       "en-IN",
@@ -166,7 +232,7 @@ export default function App() {
       expectedDeliveryDate,
       status: payment?.method === "upi" ? "Confirmed (UPI)" : "Confirmed (Cash on Delivery)",
       customerName: user?.name || orderAddress?.fullName || "Customer",
-      customerEmail: user?.email || "",
+      customerEmail: activeEmail,
       items: cart,
       address: orderAddress,
       payment,
@@ -175,7 +241,7 @@ export default function App() {
       total,
     };
 
-    setOrders((prev) => [newOrder, ...prev]);
+    setAllOrders((prev) => [newOrder, ...prev]);
     setLatestOrderBanner(newOrder);
     setCart([]);
     setIsCheckoutOpen(false);
@@ -189,16 +255,14 @@ export default function App() {
         user={user}
         isAdminLoggedIn={isAdminLoggedIn}
         cartCount={totalCartItems}
-        ordersCount={orders.length}
-        onOpenLogin={() => {
+        userOrdersCount={currentUserOrders.length}
+        onOpenAuth={() => {
           setPendingCheckout(false);
-          setLoginReason("");
-          setIsLoginOpen(true);
+          setAuthReason("");
+          setIsAuthModalOpen(true);
         }}
-        onLogout={() => {
-          setUser(null);
-          setPendingCheckout(false);
-        }}
+        onLogout={handleUserLogout}
+        onAdminLogout={handleAdminLogout}
         onOpenCart={() => setIsCartOpen(true)}
       />
 
@@ -289,14 +353,19 @@ export default function App() {
               </div>
             </section>
 
-            <OrdersSection orders={orders} latestOrderBanner={latestOrderBanner} />
+            {/* Your Orders appears ONLY when logged in as a standard user, showing only that user's Gmail orders */}
+            <OrdersSection
+              user={user}
+              orders={currentUserOrders}
+              latestOrderBanner={latestOrderBanner}
+            />
           </>
         )}
 
+        {/* Admin section appears ONLY when authenticated via Admin Login */}
         <AdminSection
-          orders={orders}
+          orders={allOrders}
           isAdminLoggedIn={isAdminLoggedIn}
-          onAdminLogin={handleAdminLogin}
           onAdminLogout={handleAdminLogout}
         />
       </main>
@@ -320,32 +389,36 @@ export default function App() {
       />
 
       <LoginModal
-        isOpen={isLoginOpen}
-        reason={loginReason}
+        isOpen={isAuthModalOpen}
+        reason={authReason}
         onClose={() => {
-          setIsLoginOpen(false);
+          setIsAuthModalOpen(false);
           setPendingCheckout(false);
-          setLoginReason("");
+          setAuthReason("");
         }}
         user={user}
-        onLogin={handleAuthSuccess}
-        onLogout={() => setUser(null)}
+        userAddresses={currentUserAddresses}
+        isAdminLoggedIn={isAdminLoggedIn}
+        onUserAuthSuccess={handleUserAuthSuccess}
+        onUserLogout={handleUserLogout}
+        onAdminLoginSuccess={handleAdminLoginSuccess}
+        onAdminLogout={handleAdminLogout}
       />
 
       <CheckoutModal
         isOpen={isCheckoutOpen}
         onClose={() => setIsCheckoutOpen(false)}
         user={user}
-        addresses={addresses}
-        selectedAddressId={selectedAddressId}
-        onSelectAddress={setSelectedAddressId}
+        addresses={currentUserAddresses}
+        selectedAddressId={currentSelectedAddressId}
+        onSelectAddress={handleSelectAddress}
         onAddAddress={handleAddAddress}
         items={cart}
         subtotal={subtotal}
         deliveryCharge={deliveryCharge}
         onOpenLogin={() => {
           setIsCheckoutOpen(false);
-          setIsLoginOpen(true);
+          setIsAuthModalOpen(true);
         }}
         onConfirmOrder={handleConfirmOrder}
       />

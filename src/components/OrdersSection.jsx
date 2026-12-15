@@ -1,11 +1,17 @@
-export default function OrdersSection({ orders, latestOrderBanner }) {
+export default function OrdersSection({ user, orders, latestOrderBanner }) {
+  if (!user) return null;
+
   return (
-    <section id="your-orders" className="mt-12 rounded-2xl border border-slate-200 bg-white p-6">
+    <section
+      id="your-orders"
+      className="mt-12 rounded-2xl border border-slate-200 bg-white/95 p-6 shadow-sm"
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="text-xl font-bold text-slate-900">Your Orders</h2>
+          <h2 className="text-xl font-bold text-slate-900">Your Orders ({user.email})</h2>
           <p className="text-xs text-slate-500">
-            Free delivery on ₹499+ (10% below ₹499) · Expected delivery within 7 days.
+            Showing orders placed by {user.email} · Free delivery on ₹499+ (10% below ₹499) ·
+            Expected delivery within 7 days.
           </p>
         </div>
         <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">
@@ -13,22 +19,20 @@ export default function OrdersSection({ orders, latestOrderBanner }) {
         </span>
       </div>
 
-      {latestOrderBanner && (
+      {latestOrderBanner && latestOrderBanner.customerEmail === user.email && (
         <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-950">
-          <p className="font-bold">This is your order — Order #{latestOrderBanner.id}</p>
+          <p className="font-bold">Order confirmed — Order #{latestOrderBanner.id}</p>
           <p className="mt-0.5 text-xs text-emerald-800">
-            Status: {latestOrderBanner.status} · Total: ₹
-            {latestOrderBanner.total.toLocaleString("en-IN")}
-            {latestOrderBanner.expectedDeliveryDate
-              ? ` · Expected by ${latestOrderBanner.expectedDeliveryDate} (7-day window)`
-              : ""}
+            Account: {latestOrderBanner.customerEmail} · Total: ₹
+            {latestOrderBanner.total.toLocaleString("en-IN")} · Expected by{" "}
+            {latestOrderBanner.expectedDeliveryDate} (7-day window)
           </p>
         </div>
       )}
 
       {orders.length === 0 ? (
         <p className="mt-6 text-sm text-slate-500">
-          No orders yet. Add products to cart, sign up with your profile &amp; address, and checkout.
+          No orders placed under {user.email} yet.
         </p>
       ) : (
         <div className="mt-5 space-y-4">
@@ -45,17 +49,6 @@ export default function OrdersSection({ orders, latestOrderBanner }) {
                   : 0;
             const total =
               typeof order.total === "number" ? order.total : subtotal + deliveryCharge;
-
-            const expectedDelivery =
-              order.expectedDeliveryDate ||
-              new Date(
-                (order.createdAtIso ? new Date(order.createdAtIso).getTime() : Date.now()) +
-                  7 * 24 * 60 * 60 * 1000
-              ).toLocaleDateString("en-IN", {
-                day: "numeric",
-                month: "short",
-                year: "numeric",
-              });
 
             return (
               <div
@@ -109,7 +102,7 @@ export default function OrdersSection({ orders, latestOrderBanner }) {
                   )}
                   <div className="flex justify-between">
                     <span>Expected Delivery (7-Day Range)</span>
-                    <strong className="text-emerald-800">{expectedDelivery}</strong>
+                    <strong className="text-emerald-800">{order.expectedDeliveryDate}</strong>
                   </div>
                 </div>
 
