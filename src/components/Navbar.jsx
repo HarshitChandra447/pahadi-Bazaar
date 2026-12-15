@@ -4,6 +4,7 @@ export default function Navbar({
   cartCount,
   ordersCount,
   onOpenLogin,
+  onLogout,
   onOpenAddress,
   onOpenCart,
 }) {
@@ -15,14 +16,6 @@ export default function Navbar({
         </a>
 
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={onOpenLogin}
-            className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-50"
-          >
-            {user ? `Hi, ${user.name.split(" ")[0]}` : "Login"}
-          </button>
-
           <button
             type="button"
             onClick={onOpenAddress}
@@ -48,6 +41,29 @@ export default function Navbar({
               {cartCount}
             </span>
           </button>
+
+          {user ? (
+            <div className="flex items-center gap-2">
+              <span className="rounded-lg bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800">
+                Hi, {user.name.split(" ")[0]}
+              </span>
+              <button
+                type="button"
+                onClick={onLogout}
+                className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100"
+              >
+                Logout
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={onOpenLogin}
+              className="rounded-lg bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700"
+            >
+              Login / Sign Up
+            </button>
+          )}
         </div>
       </div>
     </header>

@@ -1,16 +1,36 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
-export default function LoginModal({ isOpen, onClose, user, onLogin, onLogout }) {
-  const [name, setName] = useState(user?.name || "Aarav Rawat");
-  const [email, setEmail] = useState(user?.email || "aarav@example.in");
+export default function LoginModal({ isOpen, reason, onClose, user, onLogin, onLogout }) {
+  const [mode, setMode] = useState("login");
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+
+  useEffect(() => {
+    if (isOpen) {
+      setName(user?.name || "");
+      setEmail(user?.email || "");
+      setPassword("");
+    }
+  }, [isOpen, user]);
 
   if (!isOpen) return null;
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!name.trim() || !email.trim()) return;
-    onLogin({ name: name.trim(), email: email.trim() });
-    onClose();
+    if (!email.trim() || !password.trim()) return;
+    if (mode === "signup" && !name.trim()) return;
+
+    const derivedName =
+      mode === "signup"
+        ? name.trim()
+        : user?.name ||
+          email
+            .split("@")[0]
+            .replace(/[._-]+/g, " ")
+            .replace(/\b\w/g, (ch) => ch.toUpperCase());
+
+    onLogin({ name: derivedName, email: email.trim() });
   };
 
   return (
@@ -18,7 +38,7 @@ export default function LoginModal({ isOpen, onClose, user, onLogin, onLogout })
       <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-bold text-slate-900">
-            {user ? "Account Session" : "Login to Pahadi Bazaar"}
+            {mode === "login" ? "Login to Pahadi Bazaar" : "Create Your Account"}
           </h2>
           <button
             type="button"
@@ -29,21 +49,47 @@ export default function LoginModal({ isOpen, onClose, user, onLogin, onLogout })
           </button>
         </div>
 
-        <p className="mt-1 text-xs text-slate-500">
-          Demo sign-in stored locally in your browser (no password or backend required yet).
-        </p>
-
-        <form onSubmit={handleSubmit} className="mt-4 space-y-4">
-          <div>
-            <label className="block text-xs font-medium text-slate-700">Full Name</label>
-            <input
-              type="text"
-              required
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"
-            />
+        {reason && (
+          <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-900">
+            {reason}
           </div>
+        )}
+
+        <div className="mt-4 grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1">
+          <button
+            type="button"
+            onClick={() => setMode("login")}
+            className={`rounded-lg py-1.5 text-xs font-semibold transition ${
+              mode === "login" ? "bg-white text-slate-900 shadow-xs" : "text-slate-600"
+            }`}
+          >
+            Login
+          </button>
+          <button
+            type="button"
+            onClick={() => setMode("signup")}
+            className={`rounded-lg py-1.5 text-xs font-semibold transition ${
+              mode === "signup" ? "bg-white text-slate-900 shadow-xs" : "text-slate-600"
+            }`}
+          >
+            Sign Up
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="mt-4 space-y-3.5">
+          {mode === "signup" && (
+            <div>
+              <label className="block text-xs font-medium text-slate-700">Full Name</label>
+              <input
+                type="text"
+                required
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Enter your full name"
+                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"
+              />
+            </div>
+          )}
 
           <div>
             <label className="block text-xs font-medium text-slate-700">Email Address</label>
@@ -52,6 +98,19 @@ export default function LoginModal({ isOpen, onClose, user, onLogin, onLogout })
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
+              placeholder="you@example.com"
+              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-slate-700">Password</label>
+            <input
+              type="password"
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="Enter any password"
               className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"
             />
           </div>
@@ -71,9 +130,9 @@ export default function LoginModal({ isOpen, onClose, user, onLogin, onLogout })
             )}
             <button
               type="submit"
-              className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700"
+              className="w-full rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700"
             >
-              {user ? "Update Session" : "Continue"}
+              {mode === "login" ? "Login" : "Sign Up & Continue"}
             </button>
           </div>
         </form>

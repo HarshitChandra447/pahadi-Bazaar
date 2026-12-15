@@ -9,13 +9,13 @@ import AddressModal from "./components/AddressModal";
 import CheckoutModal from "./components/CheckoutModal";
 import OrdersSection from "./components/OrdersSection";
 
-const DEFAULT_ADDRESS = {
-  fullName: "Aarav Rawat",
-  phone: "9876543210",
-  line1: "Near Main Market Road",
-  city: "Haldwani",
+const EMPTY_ADDRESS = {
+  fullName: "",
+  phone: "",
+  line1: "",
+  city: "",
   state: "Uttarakhand",
-  pincode: "263139",
+  pincode: "",
 };
 
 function readStorage(key, fallback) {
@@ -29,32 +29,34 @@ function readStorage(key, fallback) {
 
 export default function App() {
   const [category, setCategory] = useState("All");
-  const [user, setUser] = useState(() => readStorage("pahadi_user_v1", null));
-  const [address, setAddress] = useState(() => readStorage("pahadi_address_v1", DEFAULT_ADDRESS));
-  const [cart, setCart] = useState(() => readStorage("pahadi_cart_v1", []));
-  const [orders, setOrders] = useState(() => readStorage("pahadi_orders_v1", []));
+  const [user, setUser] = useState(() => readStorage("pahadi_user_v2", null));
+  const [address, setAddress] = useState(() => readStorage("pahadi_address_v2", EMPTY_ADDRESS));
+  const [cart, setCart] = useState(() => readStorage("pahadi_cart_v2", []));
+  const [orders, setOrders] = useState(() => readStorage("pahadi_orders_v2", []));
   const [latestOrderBanner, setLatestOrderBanner] = useState(null);
 
   const [zoomProduct, setZoomProduct] = useState(null);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isLoginOpen, setIsLoginOpen] = useState(false);
+  const [loginReason, setLoginReason] = useState("");
+  const [pendingCheckout, setPendingCheckout] = useState(false);
   const [isAddressOpen, setIsAddressOpen] = useState(false);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
 
   useEffect(() => {
-    localStorage.setItem("pahadi_user_v1", JSON.stringify(user));
+    localStorage.setItem("pahadi_user_v2", JSON.stringify(user));
   }, [user]);
 
   useEffect(() => {
-    localStorage.setItem("pahadi_address_v1", JSON.stringify(address));
+    localStorage.setItem("pahadi_address_v2", JSON.stringify(address));
   }, [address]);
 
   useEffect(() => {
-    localStorage.setItem("pahadi_cart_v1", JSON.stringify(cart));
+    localStorage.setItem("pahadi_cart_v2", JSON.stringify(cart));
   }, [cart]);
 
   useEffect(() => {
-    localStorage.setItem("pahadi_orders_v1", JSON.stringify(orders));
+    localStorage.setItem("pahadi_orders_v2", JSON.stringify(orders));
   }, [orders]);
 
   const filteredProducts = useMemo(() => {
@@ -87,21 +89,38 @@ export default function App() {
   const handleProceedToCheckout = () => {
     setIsCartOpen(false);
     if (!user) {
+      setPendingCheckout(true);
+      setLoginReason("Please log in or sign up to complete your purchase.");
       setIsLoginOpen(true);
       return;
     }
     setIsCheckoutOpen(true);
   };
 
+  const handleAuthSuccess = (loggedInUser) => {
+    setUser(loggedInUser);
+    setIsLoginOpen(false);
+    setLoginReason("");
+    if (pendingCheckout) {
+      setPendingCheckout(false);
+      setIsCheckoutOpen(true);
+    }
+  };
+
+  const subtotal = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
+  const deliveryCharge = subtotal > 0 && subtotal < 499 ? Math.round(subtotal * 0.1) : 0;
+  const grandTotal = subtotal + deliveryCharge;
+
   const handleConfirmOrder = () => {
-    const total = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
     const newOrder = {
       id: `PB-${Date.now().toString().slice(-6)}`,
       createdAt: new Date().toLocaleString("en-IN"),
       status: "Confirmed (Payment Pending / Demo Checkout)",
       items: cart,
       address,
-      total,
+      subtotal,
+      deliveryCharge,
+      total: grandTotal,
     };
 
     setOrders((prev) => [newOrder, ...prev]);
@@ -120,7 +139,15 @@ export default function App() {
         hasAddress={hasAddress}
         cartCount={totalCartItems}
         ordersCount={orders.length}
-        onOpenLogin={() => setIsLoginOpen(true)}
+        onOpenLogin={() => {
+          setPendingCheckout(false);
+          setLoginReason("");
+          setIsLoginOpen(true);
+        }}
+        onLogout={() => {
+          setUser(null);
+          setPendingCheckout(false);
+        }}
         onOpenAddress={() => setIsAddressOpen(true)}
         onOpenCart={() => setIsCartOpen(true)}
       />
@@ -128,15 +155,14 @@ export default function App() {
       <main className="mx-auto max-w-6xl px-4 py-8">
         <section className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8">
           <p className="text-xs font-semibold uppercase tracking-wider text-emerald-700">
-            Uttarakhand Local Storefront · Prices in INR (₹)
+            Uttarakhand Local Storefront · Prices in INR (₹) · Free Delivery on ₹499+
           </p>
           <h1 className="mt-2 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
             Pahadi Bazaar — Authentic Goods Across Uttarakhand
           </h1>
           <p className="mt-2 max-w-2xl text-sm text-slate-600">
-            Browse woolens, hill grains, spices, and crafts from Kumaon and Garhwal. Click any
-            product image to zoom in or out, add items to cart, log in, set your address, and place
-            a checkout order under Your Orders.
+            Browse woolens, hill grains, spices, and crafts from Kumaon and Garhwal without signing
+            in. Orders ₹499 and above get free delivery (10% delivery fee applies below ₹499).
           </p>
 
           <div className="mt-6 flex flex-wrap gap-2">
@@ -181,6 +207,9 @@ export default function App() {
         isOpen={isCartOpen}
         onClose={() => setIsCartOpen(false)}
         items={cart}
+        subtotal={subtotal}
+        deliveryCharge={deliveryCharge}
+        grandTotal={grandTotal}
         onUpdateQty={handleUpdateQty}
         onRemoveItem={handleRemoveItem}
         onProceedToCheckout={handleProceedToCheckout}
@@ -188,9 +217,14 @@ export default function App() {
 
       <LoginModal
         isOpen={isLoginOpen}
-        onClose={() => setIsLoginOpen(false)}
+        reason={loginReason}
+        onClose={() => {
+          setIsLoginOpen(false);
+          setPendingCheckout(false);
+          setLoginReason("");
+        }}
         user={user}
-        onLogin={setUser}
+        onLogin={handleAuthSuccess}
         onLogout={() => setUser(null)}
       />
 
@@ -207,6 +241,9 @@ export default function App() {
         user={user}
         address={address}
         items={cart}
+        subtotal={subtotal}
+        deliveryCharge={deliveryCharge}
+        grandTotal={grandTotal}
         onOpenLogin={() => {
           setIsCheckoutOpen(false);
           setIsLoginOpen(true);

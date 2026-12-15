@@ -4,13 +4,15 @@ export default function CheckoutModal({
   user,
   address,
   items,
+  subtotal,
+  deliveryCharge,
+  grandTotal,
   onOpenLogin,
   onOpenAddress,
   onConfirmOrder,
 }) {
   if (!isOpen) return null;
 
-  const total = items.reduce((sum, item) => sum + item.price * item.qty, 0);
   const hasAddress = Boolean(address?.line1?.trim() && address?.city?.trim());
 
   return (
@@ -36,7 +38,7 @@ export default function CheckoutModal({
                 onClick={onOpenLogin}
                 className="text-xs font-semibold text-emerald-700 hover:underline"
               >
-                {user ? "Change" : "Login First"}
+                {user ? "Change" : "Login / Sign Up"}
               </button>
             </div>
             <p className="mt-1 font-medium text-slate-900">
@@ -72,9 +74,21 @@ export default function CheckoutModal({
             <strong>Your Orders</strong> as a demo order without charging any card or UPI.
           </div>
 
-          <div className="flex items-center justify-between border-t border-slate-200 pt-3 text-base font-bold text-slate-900">
-            <span>Order Total ({items.reduce((s, i) => s + i.qty, 0)} items)</span>
-            <span>₹{total.toLocaleString("en-IN")}</span>
+          <div className="space-y-1.5 border-t border-slate-200 pt-3 text-sm">
+            <div className="flex items-center justify-between text-slate-600">
+              <span>Item Subtotal ({items.reduce((s, i) => s + i.qty, 0)} items)</span>
+              <span>₹{subtotal.toLocaleString("en-IN")}</span>
+            </div>
+            <div className="flex items-center justify-between text-slate-600">
+              <span>Delivery Charge {subtotal < 499 ? "(10%)" : ""}</span>
+              <span className={deliveryCharge === 0 ? "font-semibold text-emerald-700" : ""}>
+                {deliveryCharge === 0 ? "FREE" : `₹${deliveryCharge.toLocaleString("en-IN")}`}
+              </span>
+            </div>
+            <div className="flex items-center justify-between border-t border-slate-200 pt-2 text-base font-bold text-slate-900">
+              <span>Order Total</span>
+              <span>₹{grandTotal.toLocaleString("en-IN")}</span>
+            </div>
           </div>
         </div>
 
