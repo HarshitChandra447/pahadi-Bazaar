@@ -49,9 +49,14 @@ export default function ProductCard({
 
       <div className="flex flex-1 flex-col justify-between p-5">
         <div>
-          <p className="text-[11px] font-bold tracking-wider text-emerald-800 uppercase">
-            {product.region}
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-[11px] font-bold tracking-wider text-emerald-800 uppercase">
+              {product.region}
+            </p>
+            <span className="inline-flex items-center rounded-full border border-emerald-700/20 bg-emerald-50 px-2.5 py-0.5 text-[10px] font-semibold tracking-wide text-emerald-800">
+              Uttarakhand Local
+            </span>
+          </div>
           <h3 className="mt-1 font-display text-xl font-bold leading-snug text-stone-900 transition-colors group-hover:text-emerald-900">
             {product.name}
           </h3>
