@@ -1,0 +1,87 @@
+@import "tailwindcss";
+
+@layer base {
+  body {
+    font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+    background-color: #f4f1ea;
+    color: #16221c;
+    overflow-x: hidden;
+  }
+
+  h1,
+  h2,
+  .font-display {
+    font-family: "Cormorant Garamond", Georgia, serif;
+  }
+}
+
+.himalayan-page-bg {
+  position: relative;
+  min-height: 100vh;
+  background-color: #f4f1ea;
+}
+
+.himalayan-page-bg::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(180deg, rgba(244, 241, 234, 0.9) 0%, rgba(244, 241, 234, 0.78) 42%, rgba(244, 241, 234, 0.95) 100%),
+    url("https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1920&q=80");
+  background-size: cover;
+  background-position: center top;
+  background-repeat: no-repeat;
+  filter: saturate(0.86) contrast(1.02);
+}
+
+.himalayan-page-bg > * {
+  position: relative;
+  z-index: 1;
+}
+
+@keyframes cardRiseIn {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.card-rise-in {
+  opacity: 0;
+  animation: cardRiseIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.steppe-intro-banner {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1.75rem;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background-color: #0d2219;
+  box-shadow: 0 24px 56px -18px rgba(12, 27, 20, 0.38);
+}
+
+.steppe-intro-photo {
+  position: absolute;
+  inset: 0;
+  background-image: url("https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1800&q=80");
+  background-size: cover;
+  background-position: center 40%;
+  filter: saturate(0.95) contrast(1.04);
+}
+
+.steppe-intro-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    rgba(8, 22, 16, 0.92) 0%,
+    rgba(12, 34, 25, 0.78) 55%,
+    rgba(15, 42, 31, 0.45) 100%
+  );
+}
